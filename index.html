@@ -1265,56 +1265,56 @@ async function loadConfig(force = false) {
 
 /* ============================ LOCATION (BigDataCloud + 88 Ohio Counties) ============================ */
 function parseOhioCountyFromBDC(j) {
-  const admin = (j.localityInfo && Array.isArray(j.localityInfo.administrative)) ? j.localityInfo.administrative : [];
+  const admin = (j && j.localityInfo && Array.isArray(j.localityInfo.administrative)) ? j.localityInfo.administrative : [];
+  const norm = s => String(s || "").replace(/\s+County$/i, "").trim().toLowerCase();
   for (const item of admin) {
     const raw = String(item.name || "");
-    const clean = raw.replace(/\s+County$/i, "").trim().toLowerCase();
-    if (COUNTY_BY_NAME[clean]) return COUNTY_BY_NAME[clean];
+    if (item.adminLevel === 6 || /\bCounty$/i.test(raw)) {
+      const hit = COUNTY_BY_NAME[norm(raw)];
+      if (hit) return hit;
+    }
+  }
+  for (const item of admin) {
+    const hit = COUNTY_BY_NAME[norm(item.name)];
+    if (hit) return hit;
   }
   return null;
 }
 
+let geoBusy = false;
 async function checkIfInOhio() {
-  $("#geostatus").textContent = "Checking location...";
+  if (geoBusy) return;
+  const st = $("#geostatus"), btn = $("#check-ohio-btn");
+  if (!window.isSecureContext) {
+    const httpsUrl = (location.protocol === "http:") ? `https://${location.host}${location.pathname}${location.search}` : "";
+    st.innerHTML = httpsUrl ? `Location requires HTTPS — <a href="${esc(httpsUrl)}">switch to HTTPS</a> and try again.` : "Location requires HTTPS — open this site over https:// and try again.";
+    return;
+  }
+  if (!navigator.geolocation) { st.textContent = "This browser doesn't support location access."; return; }
+  geoBusy = true;
+  btn.disabled = true;
+  st.textContent = "Checking location...";
   try {
-    const pos = await new Promise((res, rej) =>
-      navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 })
-    );
-    const { latitude, longitude } = pos.coords;
-    const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`);
-    const j = await r.json();
-    const countryCode = j.countryCode || "";
-    const country = j.countryName || countryCode || "";
-    const region = j.principalSubdivision || "";
-    const subCode = j.principalSubdivisionCode || "";
-    const regionCode = subCode.includes("-") ? subCode.split("-").slice(1).join("-") : subCode;
-    const city = j.city || j.locality || "";
-
-    const isOhio = (countryCode.toUpperCase() === "US" && (subCode.toUpperCase() === "US-OH" || region.toLowerCase() === "ohio"));
-    const county = isOhio ? parseOhioCountyFromBDC(j) : null;
-
-    if (isOhio && county) {
-      GEO = { inOhio: true, countyCode: county.code, countyName: county.name, city: city || county.name + " County", region, regionCode, country, countryCode, guestMatch: null };
+    const pos = await getRobustPosition(msg => { st.textContent = msg; });
+    st.textContent = "Looking up county...";
+    const loc = await reverseGeocodeCoords(pos.coords.latitude, pos.coords.longitude);
+    if (loc.isOhio && loc.county) {
+      GEO = { inOhio: true, countyCode: loc.county.code, countyName: loc.county.name, city: loc.city || loc.county.name + " County", region: loc.region, regionCode: loc.regionCode, country: loc.country, countryCode: loc.countryCode, guestMatch: null };
     } else {
-      const gm = matchGuestRegion({ city, region, regionCode, country, countryCode });
+      const gm = matchGuestRegion(loc);
       let lockedCode = null;
-      if (gm) {
-        const saved = localStorage.getItem(GUEST_LOCK_PFX + gm.id);
-        if (saved && COUNTY_BY_CODE[saved]) lockedCode = saved;
-      }
-      GEO = {
-        inOhio: false,
-        countyCode: lockedCode,
-        countyName: lockedCode ? COUNTY_BY_CODE[lockedCode].name : null,
-        city, region, regionCode, country, countryCode,
-        guestMatch: gm
-      };
+      if (gm) { const saved = localStorage.getItem(GUEST_LOCK_PFX + gm.id); if (saved && COUNTY_BY_CODE[saved]) lockedCode = saved; }
+      GEO = { inOhio: false, countyCode: lockedCode, countyName: lockedCode ? COUNTY_BY_CODE[lockedCode].name : null, city: loc.city, region: loc.region, regionCode: loc.regionCode, country: loc.country, countryCode: loc.countryCode, guestMatch: gm };
     }
     renderGeoUI();
     rebuildChatEmojiDropdowns();
   } catch (e) {
-    $("#geostatus").textContent = "Location unavailable — allow location access and try again.";
-  }
+    if (e && e._geoStage === "lookup") st.textContent = "Got GPS fix, but location lookup was blocked — check connection or adblocker and try again.";
+    else if (e && e.code === 1) st.textContent = "Location blocked (code 1) — allow Location for this site AND for Safari/Firefox in phone Settings, then try again.";
+    else if (e && e.code === 2) st.textContent = "Phone couldn't get a location fix (code 2) — turn on device Location / GPS and try again.";
+    else if (e && e.code === 3) st.textContent = "Location timed out (code 3) — move near a window or toggle Location Services and try again.";
+    else st.textContent = "Location unavailable — allow location access and try again.";
+  } finally { geoBusy = false; btn.disabled = false; }
 }
 
 function getShuffledCounties() {
@@ -2524,6 +2524,148 @@ $("#adm-dl-cfg").onclick = () => {
   downloadConfigJs(v.url, v.key);
   $("#adm-global-msg").textContent = "Downloaded config.js! Replace config.js in your GitHub repo folder.";
 };
+
+/* ==================== MOBILE-RESILIENT GEOLOCATION & 3-TIER LOOKUP ==================== */
+let _ohioPolyCache = null;
+function findOhioCountyLocal(lat, lon) {
+  const lonMin = -84.820309, lonMax = -80.518693, latMin = 38.403202, latMax = 41.977523;
+  if (lat < latMin - 0.05 || lat > latMax + 0.05 || lon < lonMin - 0.05 || lon > lonMax + 0.05) return null;
+  if (!_ohioPolyCache) {
+    _ohioPolyCache = OHIO_DATA.counties.map(c => {
+      const rings = [];
+      c.d.split("Z").forEach(sub => {
+        const pts = [];
+        const re = /([0-9.]+),([0-9.]+)/g;
+        let m;
+        while ((m = re.exec(sub)) !== null) pts.push([parseFloat(m[1]), parseFloat(m[2])]);
+        if (pts.length >= 3) rings.push(pts);
+      });
+      return { county: c, rings };
+    });
+  }
+  const cosMid = Math.cos(((latMin + latMax) / 2) * Math.PI / 180);
+  const scale = Math.min(576 / ((lonMax - lonMin) * cosMid), 628 / (latMax - latMin));
+  const x = 12 + (lon - lonMin) * cosMid * scale;
+  const y = 12 + (latMax - lat) * scale;
+  for (const entry of _ohioPolyCache) {
+    for (const ring of entry.rings) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+        if (((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)) inside = !inside;
+      }
+      if (inside) return entry.county;
+    }
+  }
+  return null;
+}
+
+function getPosOnce(opts) {
+  return new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, opts));
+}
+
+function watchPosOnce(opts, hardTimeoutMs = 12000) {
+  return new Promise((res, rej) => {
+    let done = false, wid = null, timer = null;
+    const finish = (ok, val) => {
+      if (done) return;
+      done = true;
+      if (timer) clearTimeout(timer);
+      if (wid !== null) { try { navigator.geolocation.clearWatch(wid); } catch {} }
+      ok ? res(val) : rej(val);
+    };
+    timer = setTimeout(() => finish(false, { code: 3, message: "watchPosition timeout" }), hardTimeoutMs);
+    try {
+      wid = navigator.geolocation.watchPosition(
+        pos => { if (pos && pos.coords) finish(true, pos); },
+        err => { if (err && err.code === 1) finish(false, err); },
+        opts
+      );
+    } catch (e) { finish(false, e); }
+  });
+}
+
+async function getRobustPosition(onStep) {
+  // Pass 1 (synchronous inside tap gesture): High-accuracy fused GPS/Wi-Fi/Cell.
+  // Fixes Android Firefox / AOSP where enableHighAccuracy:false fails after Mozilla Location Service shutdown,
+  // and works with iOS CoreLocation fused provider indoors & outdoors.
+  try {
+    return await getPosOnce({ enableHighAccuracy: true, timeout: 12000, maximumAge: 120000 });
+  } catch (e1) {
+    if (e1 && e1.code === 1) throw e1; // User/OS denied permission — stop immediately
+    // Pass 2: Low-power Wi-Fi / network / cached fallback (helps indoors when GNSS can't lock)
+    if (onStep) onStep("Trying Wi-Fi / network location...");
+    try {
+      return await getPosOnce({ enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+    } catch (e2) {
+      if (e2 && e2.code === 1) throw e2;
+      // Pass 3: watchPosition warm-up (classic iOS Safari CoreLocation fix when getCurrentPosition throws code 2/3)
+      if (onStep) onStep("Waiting for phone location fix...");
+      try {
+        return await watchPosOnce({ enableHighAccuracy: true, timeout: 12000, maximumAge: 600000 }, 12000);
+      } catch (e3) {
+        throw e3 || e2 || e1;
+      }
+    }
+  }
+}
+
+async function fetchJsonTimeout(url, timeoutMs = 8000) {
+  const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  const t = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    const r = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return await r.json();
+  } finally {
+    if (t) clearTimeout(t);
+  }
+}
+
+async function reverseGeocodeCoords(lat, lon) {
+  // Tier 1: BigDataCloud client reverse geocode
+  try {
+    const j = await fetchJsonTimeout(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=en`, 8000);
+    const countryCode = j.countryCode || "";
+    const country = j.countryName || countryCode || "";
+    const region = j.principalSubdivision || "";
+    const subCode = j.principalSubdivisionCode || "";
+    const regionCode = subCode.includes("-") ? subCode.split("-").slice(1).join("-") : subCode;
+    const city = j.city || j.locality || "";
+    const isOhio = (countryCode.toUpperCase() === "US" && (subCode.toUpperCase() === "US-OH" || region.toLowerCase() === "ohio"));
+    const county = isOhio ? (parseOhioCountyFromBDC(j) || findOhioCountyLocal(lat, lon)) : null;
+    if (countryCode || region || city || county) {
+      return { isOhio, county, city, region, regionCode, country, countryCode };
+    }
+  } catch {}
+
+  // Tier 2: OpenStreetMap Nominatim fallback (if BigDataCloud is blocked by Tracking Protection / adblocker / carrier)
+  try {
+    const n = await fetchJsonTimeout(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=10&addressdetails=1`, 8000);
+    const a = (n && n.address) ? n.address : {};
+    const countryCode = String(a.country_code || "").toUpperCase();
+    const country = a.country || countryCode || "";
+    const region = a.state || a.region || a.province || "";
+    const iso = String(a["ISO3166-2-lvl4"] || "");
+    const regionCode = iso.includes("-") ? iso.split("-").slice(1).join("-") : "";
+    const city = a.city || a.town || a.village || a.hamlet || a.municipality || "";
+    const isOhio = (countryCode === "US" && (iso.toUpperCase() === "US-OH" || region.toLowerCase() === "ohio"));
+    const rawCo = String(a.county || "").replace(/\s+County$/i, "").trim().toLowerCase();
+    const county = isOhio ? (COUNTY_BY_NAME[rawCo] || findOhioCountyLocal(lat, lon)) : null;
+    if (countryCode || region || city || county) {
+      return { isOhio, county, city, region, regionCode, country, countryCode };
+    }
+  } catch {}
+
+  // Tier 3: 100% zero-network local U.S. Census Ohio county polygon matcher!
+  const localCounty = findOhioCountyLocal(lat, lon);
+  if (localCounty) {
+    return { isOhio: true, county: localCounty, city: localCounty.name + " County", region: "Ohio", regionCode: "OH", country: "United States", countryCode: "US" };
+  }
+  const err = new Error("Reverse geocode unavailable");
+  err._geoStage = "lookup";
+  throw err;
+}
 
 /* ============================ BOOT ============================ */
 (async function boot() {
