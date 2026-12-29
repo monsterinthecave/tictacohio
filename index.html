@@ -1168,17 +1168,18 @@ function activeGuestRegions() {
   return (CFG.guest_regions || []).filter(g => g.start_et && g.end_et && nowEt >= g.start_et && nowEt <= g.end_et);
 }
 function matchGuestRegion(loc) {
-  const act = activeGuestRegions();
+  const rank = { city: 0, region: 1, country: 2 };
+  const act = activeGuestRegions().slice().sort((a, b) => (rank[a.kind] ?? 9) - (rank[b.kind] ?? 9));
   if (!act.length || !loc) return null;
   const lc = s => String(s || "").trim().toLowerCase();
   for (const g of act) {
-    if (g.kind === "country" && lc(g.country_code) === lc(loc.countryCode)) return g;
-    if (g.kind === "region" && lc(g.country_code) === lc(loc.countryCode)) {
-      if (lc(g.region_name) === lc(loc.region) || (g.region_code && lc(g.region_code) === lc(loc.regionCode))) return g;
-    }
     if (g.kind === "city" && lc(g.country_code) === lc(loc.countryCode) && lc(g.city_name) === lc(loc.city)) {
       if (!g.region_name || lc(g.region_name) === lc(loc.region)) return g;
     }
+    if (g.kind === "region" && lc(g.country_code) === lc(loc.countryCode)) {
+      if (lc(g.region_name) === lc(loc.region) || (g.region_code && lc(g.region_code) === lc(loc.regionCode))) return g;
+    }
+    if (g.kind === "country" && lc(g.country_code) === lc(loc.countryCode)) return g;
   }
   return null;
 }
@@ -1253,7 +1254,7 @@ async function loadConfig(force = false) {
     } catch {}
   }
   try {
-    const { data, error } = await sb.from("site_config").select("*").eq("id", 1).maybeSingle();
+    const { data, error } = await sb.rpc("get_public_config");
     if (!error && data) {
       CFG = { ...DEFAULT_CONFIG, ...data, texts: { ...DEFAULT_CONFIG.texts, ...(data.texts || {}) }, theme: { ...DEFAULT_CONFIG.theme, ...(data.theme || {}) } };
       try { localStorage.setItem(CONFIG_CACHE_KEY, JSON.stringify(CFG)); } catch {}
@@ -2022,7 +2023,12 @@ $("#adm-login-btn").onclick = async () => {
   $("#adm-pin-count").textContent = "0";
   $("#adm-default-warn").style.display = data.must_change_creds ? "block" : "none";
   renderDbStats(data.stats);
-  await loadConfig(true);
+  if (data.config) {
+    CFG = { ...DEFAULT_CONFIG, ...data.config, texts: { ...DEFAULT_CONFIG.texts, ...(data.config.texts || {}) }, theme: { ...DEFAULT_CONFIG.theme, ...(data.config.theme || {}) } };
+    applyConfig();
+  } else {
+    await loadConfig(true);
+  }
   $("#admin-login-view").style.display = "none";
   $("#admin-dash-view").style.display = "block";
   populateAdminUI();
