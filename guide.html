@@ -1,0 +1,2089 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tic-tac-ohio — Local Operator Manual (5 Volumes · 30 Slides)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23DCC9A8'/%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%23141215' stroke-width='2.5' stroke-dasharray='4 2'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='18' fill='%23141215'%3E%3F%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#DCC9A8;
+    --ink:#141215;
+    --accent:#BA0C2F;
+    --tint:color-mix(in srgb, var(--ink) 8%, transparent);
+    --tint-strong:color-mix(in srgb, var(--ink) 15%, transparent);
+    --muted:color-mix(in srgb, var(--ink) 72%, var(--bg));
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+  body{
+    font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+    font-weight:600;
+    font-size:15px;
+    line-height:1.56;
+    -webkit-font-smoothing:antialiased;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:18px 12px 64px;
+    min-height:100vh;
+  }
+  a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+  a:hover{color:var(--accent)}
+  button,input,select,textarea{
+    font-family:inherit;
+    font-weight:700;
+    color:var(--ink);
+    background:var(--bg);
+    border:2px dashed var(--ink);
+    border-radius:0;
+  }
+  button{cursor:pointer;padding:7px 12px;font-size:.88rem}
+  button:hover:not(:disabled){background:var(--tint)}
+  button:disabled{opacity:.38;cursor:default}
+  input,select,textarea{padding:7px 9px;font-size:.88rem;max-width:100%}
+  input[type="range"]{border:0;padding:0;accent-color:var(--accent);background:transparent}
+  .btn-accent{border-color:var(--accent);color:var(--accent)}
+  .btn-accent:hover:not(:disabled){background:color-mix(in srgb, var(--accent) 12%, transparent)}
+  .btn-sm{padding:4px 8px;font-size:.78rem}
+  .mono-small{font-size:.8rem;color:var(--muted)}
+  .local-pill{
+    display:inline-block;padding:3px 7px;font-size:.72rem;letter-spacing:.04em;
+    border:2px dashed var(--accent);color:var(--accent);
+  }
+
+  .shell{width:min(96vw,880px);display:flex;flex-direction:column;gap:12px}
+
+  header{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+  .title-frame{
+    display:inline-flex;align-items:center;padding:9px 16px;
+    border:2.5px dashed var(--ink);max-width:100%;
+  }
+  h1{margin:0;font-weight:700;font-size:clamp(1.1rem,4.6vw,1.8rem);letter-spacing:.04em}
+  .sub{margin:0;font-size:.88rem;color:var(--muted);max-width:66ch}
+
+  .top-bar{
+    display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;
+    border-top:2px dashed var(--ink);border-bottom:2px dashed var(--ink);
+    padding:9px 0;
+  }
+  .mode-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .mode-group button.active{background:var(--ink);color:var(--bg);border-style:solid}
+
+  /* Retro Tekken Cassette Tape Deck (100% original YouTube IFrame API wrapper) */
+  .bgm-deck{
+    border:2px dashed var(--ink);
+    background:var(--tint);
+    padding:9px 12px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .bgm-top{
+    display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;
+  }
+  .bgm-title{font-size:.82rem;letter-spacing:.03em;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .bgm-badge{background:var(--accent);color:var(--bg);padding:1px 6px;font-size:.72rem}
+  .tape-reel{
+    font-size:.78rem;letter-spacing:.04em;padding:1px 6px;
+    border:1.5px dashed var(--ink);background:var(--bg);color:var(--ink);white-space:nowrap;
+  }
+  .tape-reel.spinning{border-color:var(--accent);color:var(--accent)}
+  .bgm-controls{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .bgm-controls button.active{background:var(--ink);color:var(--bg);border-style:solid}
+  .bgm-meta{
+    display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;
+    font-size:.78rem;color:var(--muted);border-top:1.5px dashed var(--muted);padding-top:6px;
+  }
+  .bgm-now{color:var(--ink)}
+  .bgm-extra{
+    display:none;flex-direction:column;gap:8px;
+    border-top:1.5px dashed var(--ink);padding-top:8px;
+  }
+  .bgm-extra.open{display:flex}
+  .bgm-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .bgm-row input[type="text"]{flex:1 1 220px;min-width:0}
+  .bgm-row select{flex:1 1 220px;min-width:0}
+  .bgm-chk{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;cursor:pointer}
+  .bgm-chk input{width:15px;height:15px;accent-color:var(--accent)}
+  #yt-bgm-host{position:fixed;left:-9999px;top:-9999px;width:200px;height:200px;opacity:0;pointer-events:none}
+
+  /* 3-Track Progressive Ramp Bar (User -> Admin -> Dev) */
+  .track-bar{
+    display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+    padding:7px 9px;border:2px dashed var(--ink);background:var(--tint);
+  }
+  .track-bar-lbl{font-size:.74rem;color:var(--muted);margin-right:2px;letter-spacing:.03em}
+  .track-btn{padding:4px 9px;font-size:.78rem}
+  .track-btn.active{background:var(--ink);color:var(--bg);border-style:solid}
+
+  .vol-nav{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:6px;
+  }
+  @media (max-width:640px){.vol-nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .vol-btn{
+    text-align:left;padding:7px 9px;font-size:.8rem;line-height:1.25;
+    display:flex;flex-direction:column;gap:3px;
+  }
+  .vol-btn.active{border-color:var(--accent);border-style:solid;background:color-mix(in srgb, var(--accent) 10%, transparent)}
+  .vol-btn .vb-top{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}
+  .vol-btn .vb-num{color:var(--accent);font-size:.74rem}
+  .vol-btn .vb-track{font-size:.66rem;padding:0 4px;border:1px dashed var(--ink);color:var(--ink)}
+
+  .vol-banner{
+    border:2px dashed var(--ink);padding:11px 13px;background:var(--tint);
+  }
+  .vol-banner h2{margin:0 0 3px;font-size:1.1rem}
+  .vol-banner .vb-track-pill{
+    display:inline-block;background:var(--ink);color:var(--bg);
+    padding:1px 6px;font-size:.7rem;letter-spacing:.03em;margin-bottom:5px;
+  }
+  .vol-banner .vb-goal{font-size:.83rem;color:var(--muted);margin-top:3px}
+
+  /* Slide card */
+  .slide-card{
+    border:2.5px dashed var(--ink);
+    padding:18px 16px;
+    background:var(--bg);
+    display:flex;
+    flex-direction:column;
+    gap:11px;
+  }
+  @media (max-width:520px){.slide-card{padding:13px 11px}}
+  .slide-meta{
+    display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+    font-size:.78rem;color:var(--muted);
+    border-bottom:2px dashed var(--ink);padding-bottom:7px;
+  }
+  .slide-meta .sm-id{color:var(--accent);font-weight:700}
+  .slide-title{margin:0;font-size:clamp(1.06rem,3.5vw,1.38rem);line-height:1.28}
+  .slide-body p{margin:0 0 10px}
+  .slide-body ul,.slide-body ol{margin:0 0 11px;padding-left:20px}
+  .slide-body li{margin:4px 0}
+  .slide-body code{
+    background:var(--tint-strong);padding:1px 4px;font-size:.88em;border:1px dashed var(--muted);
+    overflow-wrap:anywhere;
+  }
+  .sub-h4{margin:12px 0 6px;font-size:.96rem;color:var(--accent)}
+  .tip-quote{
+    margin:8px 0 10px;padding:8px 11px;border-left:4px solid var(--accent);
+    background:var(--tint);font-size:.88rem;
+  }
+
+  pre.code-block{
+    margin:7px 0 11px;padding:11px;border:2px dashed var(--ink);
+    background:color-mix(in srgb, var(--ink) 6%, var(--bg));
+    overflow-x:auto;font-size:.81rem;line-height:1.42;max-width:100%;
+  }
+  pre.code-block code{background:none;border:0;padding:0;font-size:inherit;overflow-wrap:normal}
+
+  pre.ascii-diagram{
+    margin:7px 0 11px;padding:10px;border:2px dashed var(--ink);
+    background:var(--tint);overflow-x:auto;font-size:clamp(.58rem,2vw,.77rem);line-height:1.36;max-width:100%;
+  }
+
+  /* Line-by-line annotated code walkthrough */
+  .code-deep{
+    margin:9px 0 12px;border:2.5px dashed var(--ink);background:var(--bg);
+    max-width:100%;min-width:0;overflow:hidden;
+  }
+  .code-deep-head{
+    cursor:pointer;list-style:none;
+    background:var(--ink);color:var(--bg);
+    padding:7px 10px;font-size:.8rem;
+    display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+    max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:break-word;
+  }
+  .code-deep-head span{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+  .code-deep-head::-webkit-details-marker{display:none}
+  .cd-hint{font-size:.72rem;opacity:.82}
+  .code-deep-list{display:flex;flex-direction:column}
+  .cd-row{
+    display:grid;
+    grid-template-columns:minmax(0,1.08fr) minmax(0,1.25fr);
+    gap:10px;
+    padding:9px 10px;
+    border-top:1.5px dashed var(--muted);
+    align-items:start;
+  }
+  .cd-row:first-child{border-top:0}
+  .cd-row:nth-child(even){background:var(--tint)}
+  .cd-left{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .cd-ln{
+    display:inline-block;align-self:flex-start;
+    background:var(--accent);color:var(--bg);
+    padding:0 5px;font-size:.7rem;letter-spacing:.03em;
+  }
+  .cd-code{
+    display:block;padding:6px 7px !important;border:1.5px dashed var(--ink) !important;
+    background:color-mix(in srgb, var(--ink) 7%, var(--bg)) !important;
+    font-size:.78rem !important;line-height:1.38;
+    white-space:pre-wrap;word-break:break-word;
+  }
+  .cd-exp{font-size:.84rem;line-height:1.48;min-width:0;overflow-wrap:anywhere}
+  @media (max-width:640px){
+    .cd-row{grid-template-columns:1fr;gap:6px;padding:8px}
+    .cd-code{font-size:.74rem !important}
+    .cd-exp{font-size:.82rem}
+  }
+
+  /* SFX Soundboard */
+  .sfx-board{
+    border:2px dashed var(--ink);padding:10px 11px;margin:8px 0 11px;background:var(--tint);
+  }
+  .sfx-board-title{font-size:.76rem;color:var(--accent);margin-bottom:7px;letter-spacing:.03em}
+  .sfx-btns{display:flex;flex-wrap:wrap;gap:6px}
+
+  /* Optional Click-to-Load YouTube Study Video */
+  .yt-study{
+    border:2px dashed var(--ink);padding:10px 11px;margin:8px 0 11px;background:var(--tint);
+    display:flex;flex-direction:column;gap:6px;
+  }
+  .yt-study-head{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+  .yt-tag{background:var(--ink);color:var(--bg);padding:1px 5px;font-size:.72rem;margin-right:4px}
+  .yt-study-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .yt-study-why{font-size:.83rem;color:var(--muted)}
+  .yt-study-frame{
+    position:relative;width:100%;padding-top:56.25%;border:2px dashed var(--ink);background:#000;
+  }
+  .yt-study-frame iframe{
+    position:absolute;inset:0;width:100%;height:100%;border:0;
+  }
+
+  /* Exact square-box UI mockups matching tic-tac-ohio */
+  .ui-mock{
+    margin:9px 0 11px;border:2.5px dashed var(--ink);background:var(--bg);max-width:100%;
+  }
+  .ui-mock-bar{
+    background:var(--ink);color:var(--bg);padding:6px 10px;font-size:.78rem;letter-spacing:.03em;
+  }
+  .ui-mock-body{
+    margin:0;padding:11px;overflow-x:auto;font-size:.78rem;line-height:1.48;
+  }
+  .ui-btn{
+    display:inline-block;padding:0 3px;background:var(--tint-strong);color:var(--ink);font-weight:700;
+  }
+  @media (max-width:520px){
+    .ui-mock-bar{font-size:.7rem;padding:5px 8px}
+    .ui-mock-body{font-size:.7rem;padding:8px}
+  }
+
+  /* Verified human memes + offline ASCII panels (ZERO AI images) */
+  .meme-box{
+    margin:8px 0 11px;border:2px dashed var(--ink);padding:11px;
+    display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--tint);
+    cursor:pointer;
+  }
+  .meme-img{
+    max-width:min(100%,290px);max-height:210px;width:auto;height:auto;
+    filter:grayscale(1) contrast(1.32);mix-blend-mode:multiply;display:block;
+  }
+  .meme-ascii{
+    margin:0;font-size:clamp(.52rem,2.1vw,.77rem);line-height:1.32;overflow-x:auto;max-width:100%;text-align:left;
+  }
+  .meme-box figcaption{text-align:center}
+  .meme-cap{font-size:.88rem;font-weight:700}
+  .meme-src{font-size:.72rem;color:var(--muted);margin-top:3px}
+
+  .callback-box{
+    border:2px dashed var(--accent);padding:8px 11px;margin:4px 0 9px;
+    background:color-mix(in srgb, var(--accent) 8%, transparent);font-size:.86rem;
+  }
+  .cb-tag{
+    display:inline-block;background:var(--accent);color:var(--bg);
+    padding:1px 6px;margin-right:6px;font-size:.74rem;
+  }
+
+  .callout-box{
+    border:2px dashed var(--ink);padding:9px 11px;margin:7px 0 11px;background:var(--tint);
+  }
+  .callout-head{color:var(--accent);margin-bottom:4px;font-size:.9rem}
+
+  .vocab-card{
+    border-left:4px solid var(--ink);border-top:1.5px dashed var(--muted);
+    border-right:1.5px dashed var(--muted);border-bottom:1.5px dashed var(--muted);
+    padding:8px 10px;margin:6px 0;font-size:.86rem;background:var(--bg);
+  }
+  .vocab-tag{
+    display:inline-block;background:var(--ink);color:var(--bg);
+    padding:0 5px;font-size:.7rem;margin-right:4px;
+  }
+
+  /* Spaced repetition recall card */
+  .recall-card{
+    border:2px dashed var(--ink);padding:10px 11px;margin:7px 0;background:var(--bg);
+  }
+  .recall-badge{
+    display:inline-block;background:var(--accent);color:var(--bg);
+    padding:1px 6px;font-size:.72rem;margin-right:6px;
+  }
+  .recall-q{margin-bottom:8px;font-size:.9rem}
+  .recall-a{
+    margin-top:9px;padding-top:9px;border-top:2px dashed var(--muted);
+  }
+  .recall-a-txt{margin-bottom:8px;font-size:.88rem}
+  .recall-rate{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .rc-state{font-size:.78rem;color:var(--accent)}
+
+  /* Tables */
+  .tbl-wrap{width:100%;overflow-x:auto;margin:8px 0 11px}
+  table{width:100%;border-collapse:collapse;font-size:.81rem;min-width:460px}
+  th,td{border:1.5px dashed var(--ink);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:var(--tint-strong)}
+
+  /* Interactive Decision Worksheet */
+  .decision-item{
+    display:flex;gap:10px;align-items:flex-start;
+    border:2px dashed var(--ink);padding:9px 11px;margin:7px 0;cursor:pointer;
+  }
+  .decision-item:hover{background:var(--tint)}
+  .decision-item input{margin-top:4px;flex-shrink:0;width:18px;height:18px;accent-color:var(--accent)}
+  .dec-tag{font-size:.7rem;padding:1px 5px;border:1.5px dashed var(--ink);margin-right:4px}
+  .dec-tag.rec{border-color:var(--accent);color:var(--accent)}
+  .dec-desc{font-size:.82rem;color:var(--muted);margin-top:3px}
+  .dec-export-wrap{margin-top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+
+  /* Slide deck footer controls */
+  .pager-bar{
+    display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+    border-top:2px dashed var(--ink);padding-top:11px;margin-top:4px;
+  }
+  .pager-mid{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+  .progress-txt{font-size:.82rem;color:var(--muted)}
+  #slide-jump{font-size:.78rem;padding:4px 7px;max-width:min(82vw,290px)}
+
+  /* AI Reader / TTS Narrator Deck (inline by default so it never blocks content; optional compact Pin mode) */
+  .tts-deck{
+    position:static;
+    background:var(--bg);
+    border:2px dashed var(--ink);
+    padding:8px 11px;
+    display:flex;flex-direction:column;gap:7px;
+    max-width:100%;min-width:0;
+  }
+  .tts-deck.pinned{
+    position:sticky;top:4px;z-index:40;
+    border-width:2.5px;
+    box-shadow:0 4px 0 color-mix(in srgb, var(--ink) 16%, transparent);
+  }
+  .tts-top{
+    display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;
+  }
+  .tts-left{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0;flex:1 1 auto}
+  .tts-right{display:flex;flex-wrap:wrap;gap:5px;align-items:center;flex-shrink:0}
+  .tts-right button.active{background:var(--ink);color:var(--bg);border-style:solid}
+  .tts-badge{background:var(--ink);color:var(--bg);padding:1px 6px;font-size:.72rem;letter-spacing:.03em}
+  .tts-badge.speaking{background:var(--accent)}
+  .tts-status{font-size:.76rem;color:var(--muted);overflow-wrap:anywhere}
+  .tts-controls{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px 10px;
+    border-top:1.5px dashed var(--muted);
+    padding-top:7px;
+    align-items:center;
+  }
+  .tts-deck.collapsed .tts-controls{display:none}
+  .tts-field{display:flex;align-items:center;gap:6px;min-width:0;font-size:.78rem}
+  .tts-field label{white-space:nowrap;color:var(--muted)}
+  .tts-field select{flex:1 1 auto;min-width:0;padding:4px 6px;font-size:.78rem}
+  .tts-field input[type="range"]{flex:1 1 auto;min-width:60px}
+  .tts-val{min-width:40px;text-align:right;font-size:.76rem;color:var(--ink)}
+  .tts-opts{
+    grid-column:1 / -1;
+    display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;
+    border-top:1px dashed var(--muted);padding-top:6px;font-size:.76rem;
+  }
+  .tts-opts-left{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+  .tts-reading{
+    outline:2px dashed var(--accent) !important;
+    outline-offset:3px;
+    background:color-mix(in srgb, var(--accent) 9%, transparent) !important;
+  }
+  .tts-jumpable{cursor:pointer;transition:background .1s ease}
+  @media (hover:hover){.tts-jumpable:hover{background:color-mix(in srgb, var(--ink) 7%, transparent)}}
+  .sm-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .math-inline{font-style:italic;padding:0 2px}
+  .math-inline sup,.math-inline sub{font-style:normal;font-size:.76em}
+  .math-block{
+    margin:8px 0 11px;padding:9px 12px;border:1.5px dashed var(--ink);
+    background:var(--tint);text-align:center;font-size:.94rem;overflow-x:auto;
+  }
+  .lab-card{
+    border:2.5px dashed var(--accent);padding:11px 12px;margin:9px 0;
+    background:color-mix(in srgb, var(--accent) 5%, var(--bg));
+  }
+  .lab-head{margin-bottom:6px;font-size:.92rem}
+  .lab-badge{
+    display:inline-block;background:var(--ink);color:var(--bg);
+    padding:1px 6px;font-size:.72rem;margin-right:6px;
+  }
+  .lab-prompt{font-size:.88rem;margin-bottom:8px}
+  .lab-sol{
+    margin-top:9px;padding-top:9px;border-top:2px dashed var(--accent);
+    font-size:.86rem;line-height:1.52;
+  }
+  .search-panel{
+    display:none;flex-direction:column;gap:8px;
+    border:2px dashed var(--ink);padding:10px 12px;background:var(--tint);
+  }
+  .search-panel.open{display:flex}
+  .search-hits{display:flex;flex-direction:column;gap:5px;max-height:260px;overflow-y:auto}
+  .search-hit{
+    text-align:left;padding:6px 9px;font-size:.8rem;
+    display:flex;justify-content:space-between;gap:8px;align-items:baseline;
+  }
+  .search-hit .sh-tag{color:var(--accent);white-space:nowrap;font-size:.74rem}
+  @media (max-width:640px){
+    .tts-deck{padding:7px 8px}
+    .tts-controls{grid-template-columns:1fr;gap:6px}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-frame"><h1>tic-tac-ohio // LOCAL OPERATOR MANUAL</h1></div>
+    <p class="sub">Compact local-only manual ramping from Player → Admin Launch &amp; Operations → Brief Dev &amp; Security (5 volumes · 30 slides).</p>
+  </header>
+
+  <div class="top-bar">
+    <div class="mode-group">
+      <button id="mode-slide" class="active">Slide Mode (← →)</button>
+      <button id="mode-scroll">Scroll Volume</button>
+      <button id="mode-all">Full Book</button>
+    </div>
+    <div class="mode-group">
+      <button type="button" id="search-toggle" class="btn-sm" title="Shortcut: /">🔍 Search</button>
+      <button type="button" id="sfx-toggle" class="btn-sm" title="Shortcut: S">SFX: ON</button>
+      <span id="sr-pill" class="mono-small"></span>
+      <span class="local-pill">LOCAL ONLY</span>
+    </div>
+  </div>
+
+  <section class="search-panel" id="search-panel" aria-label="Search all slides">
+    <input type="text" id="global-search" placeholder="Search all 30 slides (e.g. CNAME, config.js, Guest Regions, prune, RLS, verify_all)...">
+    <div class="search-hits" id="search-hits"></div>
+  </section>
+
+  <!-- Retro Tekken Cassette Tape Deck (100% original YouTube IFrame API wrapper) -->
+  <section class="bgm-deck" aria-label="Tekken OST Tape Deck">
+    <div class="bgm-top">
+      <div class="bgm-title">
+        <span class="bgm-badge">TEKKEN TAPE DECK</span>
+        <span class="tape-reel" id="bgm-reel">[ (○)===(○) ]</span>
+        <span class="mono-small">Retro OST Deck · mixes with Voice Reader</span>
+      </div>
+      <div class="bgm-controls">
+        <button type="button" id="bgm-prev" class="btn-sm" title="Previous tape">⏮ REW</button>
+        <button type="button" id="bgm-play" class="btn-sm btn-accent" title="Shortcut: M">▶ PLAY</button>
+        <button type="button" id="bgm-next" class="btn-sm" title="Next tape">⏭ FF</button>
+        <button type="button" id="bgm-loop" class="btn-sm" title="Loop current tape">↺ LOOP</button>
+        <button type="button" id="bgm-shuf" class="btn-sm" title="Shuffle tapes">⇄ SHUF</button>
+        <button type="button" id="bgm-mute" class="btn-sm" title="Mute / Unmute">🔊</button>
+        <input type="range" id="bgm-vol" min="0" max="100" value="40" style="width:70px" aria-label="Tape Volume">
+        <button type="button" id="bgm-expand" class="btn-sm">Tapes / Custom YT ▾</button>
+      </div>
+    </div>
+    <div class="bgm-meta">
+      <div><strong class="bgm-now" id="bgm-now">TAPE 01 · Tekken 4 — Authentic Sky</strong> · <span id="bgm-status">Stopped (press PLAY or M)</span></div>
+      <div><span id="bgm-next-up">Next: TAPE 02 · Tekken 5 — Poolside</span> · <a id="bgm-yt-link" href="https://www.youtube.com/watch?v=tahNNOoqiOM" target="_blank" rel="noopener noreferrer">↗ YouTube</a></div>
+    </div>
+    <div class="bgm-extra" id="bgm-extra">
+      <div class="bgm-row">
+        <label class="mono-small" for="bgm-track-sel">Cassette Rack:</label>
+        <select id="bgm-track-sel"></select>
+        <label class="bgm-chk"><input type="checkbox" id="bgm-auto-vol" checked> Auto-match tape to Volume</label>
+      </div>
+      <div class="bgm-row">
+        <input type="text" id="bgm-custom-url" placeholder="Paste ANY YouTube video or playlist URL...">
+        <button type="button" id="bgm-custom-load" class="btn-sm btn-accent">Load Custom YT</button>
+        <button type="button" id="bgm-custom-reset" class="btn-sm">Reset Tekken Tapes</button>
+      </div>
+      <div class="mono-small">Shortcuts: <code>←</code>/<code>→</code> slides · <code>/</code> search · <code>R</code> read/pause · <code>S</code> SFX · <code>M</code> tape play/pause · Click any paragraph to jump voice there!</div>
+    </div>
+  </section>
+  <div id="yt-bgm-host"><div id="yt-bgm-iframe"></div></div>
+
+  <!-- 3-Track Progressive Ramp Bar -->
+  <div class="track-bar" id="track-bar" role="tablist" aria-label="Role tracks">
+    <span class="track-bar-lbl">TRACKS:</span>
+    <button type="button" class="track-btn active" data-track="all">All (5 Vols)</button>
+    <button type="button" class="track-btn" data-track="user">1. User / Player</button>
+    <button type="button" class="track-btn" data-track="admin">2. Admin / Operator</button>
+    <button type="button" class="track-btn" data-track="dev">3. Dev / Brief</button>
+  </div>
+
+  <nav class="vol-nav" id="vol-nav" aria-label="Volumes"></nav>
+  <div id="vol-banner" class="vol-banner"></div>
+
+  <!-- Local AI Voice Reader Deck (inline by default; optional compact Pin) -->
+  <section class="tts-deck collapsed" id="tts-deck" aria-label="AI Voice Reader">
+    <div class="tts-top">
+      <div class="tts-left">
+        <span class="tts-badge" id="tts-badge">AI READER</span>
+        <button type="button" id="tts-play" class="btn-sm btn-accent" title="Shortcut: R">▶ Read Page</button>
+        <button type="button" id="tts-stop" class="btn-sm" disabled>■ Stop</button>
+        <span class="tts-status" id="tts-status">Kokoro-82M · Click any section to jump</span>
+      </div>
+      <div class="tts-right">
+        <button type="button" id="tts-pin" class="btn-sm" title="Optionally stick this bar to top while scrolling">Pin: OFF</button>
+        <button type="button" id="tts-fold" class="btn-sm">Vol / Speed / Voice ▾</button>
+      </div>
+    </div>
+    <div class="tts-controls" id="tts-controls">
+      <div class="tts-field">
+        <label for="tts-engine">Service:</label>
+        <select id="tts-engine">
+          <option value="kokoro">Local Neural AI · Kokoro-82M (Free, Unlimited, Works on AOSP)</option>
+          <option value="browser">Browser Native (Instant / Offline)</option>
+          <option value="puter">Cloud AI · Puter.js (Free w/ Cloud Limits)</option>
+        </select>
+      </div>
+      <div class="tts-field">
+        <label for="tts-voice">Voice:</label>
+        <select id="tts-voice"></select>
+      </div>
+      <div class="tts-field">
+        <label for="tts-vol">Vol:</label>
+        <input type="range" id="tts-vol" min="0" max="100" value="90" aria-label="Reader Volume">
+        <span class="tts-val" id="tts-vol-val">90%</span>
+      </div>
+      <div class="tts-field">
+        <label for="tts-speed">Speed:</label>
+        <input type="range" id="tts-speed" min="0.60" max="2.20" step="0.05" value="1.05" aria-label="Reader Speed">
+        <span class="tts-val" id="tts-speed-val">1.05x</span>
+      </div>
+      <div class="tts-opts">
+        <div class="tts-opts-left">
+          <label class="bgm-chk"><input type="checkbox" id="tts-autonext" checked> Auto-read next slide</label>
+          <label class="bgm-chk"><input type="checkbox" id="tts-duck"> Soften BGM (55%) while speaking</label>
+          <label class="bgm-chk"><input type="checkbox" id="tts-skipcode" checked> Skip raw code syntax</label>
+        </div>
+        <span class="mono-small" id="tts-progress"></span>
+      </div>
+    </div>
+  </section>
+
+  <main id="stage"></main>
+
+  <div class="pager-bar" id="pager-bar">
+    <button id="prev-slide">← Prev</button>
+    <div class="pager-mid">
+      <span class="progress-txt" id="progress-txt"></span>
+      <select id="slide-jump" aria-label="Jump to slide in volume"></select>
+    </div>
+    <button id="next-slide">Next →</button>
+  </div>
+</div>
+
+<script>
+const BOOK = {"volumes":[{"vol":1,"track":"user","track_label":"1. USER / PLAYER","slug":"player-guide","title":"What a Player Needs to Know","subtitle":"How tic-tac-ohio works from the outside, GPS privacy, Triple Crowns, slow-mode chat, and Guest Regions.","goal":"Understand every player-facing rule and screen before switching to the Admin launch guide.","slideCount":5,"slides":[{"id":"v1-s1","vol":1,"num":1,"plainTitle":"Welcome to Your Local Manual & Tonight's Launch Plan","title":"Welcome to Your Local Manual &amp; Tonight&#39;s Launch Plan","html":"<figure class=\"meme-box\" title=\"Click for secret bonk SFX\"><img class=\"meme-img\" src=\"https://upload.wikimedia.org/wikipedia/commons/7/7c/Kilroy_was_here.svg\" alt=\"Kilroy was here (CC0 1.0 Public Domain SVG)\" loading=\"lazy\"><figcaption><div class=\"meme-cap\">&quot;One 124 KB HTML file, 88 Ohio counties, $0/month.&quot;</div><div class=\"meme-src\">Kilroy was here.svg (CC0 1.0 Public Domain)</div></figcaption></figure>\n<p>This manual stays <strong>local on your computer</strong> inside <code>LOCAL_ADMIN_MANUAL/</code> (never upload it to your public <code>tictacohio</code> GitHub repo). It ramps cleanly across three roles:</p>\n<ol><li><strong>Track 1 (Vol. 1): User / Player.</strong> Everything a visitor sees on <code>tictacohio.com</code>.</li><li><strong>Track 2 (Vols. 2–4): Admin / Operator.</strong> Launching <code>monsterinthecave/tictacohio</code> + <code>tictacohio.com</code> tonight, operating every Admin Center knob, surviving viral spikes, and choosing your SQL hardening fixes.</li><li><strong>Track 3 (Vol. 5): Brief Dev Guide.</strong> How the RPC backend, security boundaries, 6 audit findings, and future edits/updates work so you stay in control.</li></ol>\n<p><strong>Local Audio Tips:</strong> Double-click <code>OPEN_LOCAL_GUIDE.bat</code> (Windows) so this page opens on <code>http://127.0.0.1:8787/guide.html</code>. That lets the <strong>Tekken Tape Deck</strong> (YouTube) and <strong>Kokoro-82M Neural Voice</strong> (free, local, zero sign-in, zero cloud limits) play together simultaneously. Click any paragraph or row to jump the narrator straight there, or mash the synth SFX below:</p>\n<div class=\"sfx-board\"><div class=\"sfx-board-title\">--- WEB AUDIO RETRO SFX SOUNDBOARD (ZERO MP3S / 100% SYNTH) ---</div><div class=\"sfx-btns\"><button type=\"button\" class=\"btn-sm sfx-test\" data-sfx=\"click\">Key Click</button><button type=\"button\" class=\"btn-sm sfx-test\" data-sfx=\"reveal\">Reveal Blip</button><button type=\"button\" class=\"btn-sm sfx-test\" data-sfx=\"coin\">Coin Chime</button><button type=\"button\" class=\"btn-sm sfx-test\" data-sfx=\"womp\">Womp-Womp</button><button type=\"button\" class=\"btn-sm sfx-test\" data-sfx=\"bonk\">Meme Bonk</button><button type=\"button\" class=\"btn-sm btn-accent sfx-test\" data-sfx=\"alarm\">Red Alert</button><button type=\"button\" class=\"btn-sm btn-accent sfx-test\" data-sfx=\"fanfare\">Victory Fanfare</button></div></div>"},{"id":"v1-s2","vol":1,"num":2,"plainTitle":"How Playing Works (30-Second Race & GPS Privacy)","title":"How Playing Works (30-Second Race &amp; GPS Privacy)","html":"<p><code>tic-tac-ohio</code> is a single shared 3×3 tic-tac-toe board played by all 88 Ohio counties at once.</p>\n<ul><li><strong>First Come, First Served:</strong> Whoever taps an open square first wins it. After any move, the board locks globally for <strong>30 seconds</strong> (adjustable in Admin).</li><li><strong>No Accounts, No Cookies:</strong> Click <strong>Check if I&#39;m in Ohio</strong>. Your browser checks GPS/Wi-Fi location and calls <strong>BigDataCloud</strong> directly from your device to get your county name.</li><li><strong>Strict GPS Privacy:</strong> Your exact latitude and longitude <strong>never</strong> touch the database. Only your 3-letter ODOT county code (like <code>FRA</code> for Franklin or <code>CUY</code> for Cuyahoga) is sent when you place a move.</li><li><strong>Tap Feedback (5s Fade):</strong></li><li>Successful tap: <code>You placed [01.3.14:22:09.FRA.R2C2.X]</code> (adds <code>.W</code> if that move won the board).</li><li>Missed tap / cooldown / wrong location: rotates through your custom negative taunts, and whenever <code>Pass.</code> rolls, the very next miss is guaranteed to say <code>Hard pass.</code>.</li></ul>"},{"id":"v1-s3","vol":1,"num":3,"plainTitle":"Ohio Map, Official County Links & Triple Crown Power-Up","title":"Ohio Map, Official County Links &amp; Triple Crown Power-Up","html":"<p>Every square placed on the board displays the mark (<code>X</code> or <code>O</code>) plus a clickable link straight to that Ohio county&#39;s official <code>.gov</code>/<code>.org</code> website.</p>\n<ul><li><strong>Real U.S. Census Map:</strong> The <strong>Map</strong> tab draws all 88 Ohio counties from Public Domain U.S. Census Bureau geometry with each county&#39;s all-time win total centered inside it. Clicking any county shades it in a warm palette tint and shows its name, official link, win count, and <code>Last game won:</code> move codes.</li><li><strong>Shared Wins:</strong> If Franklin owns 2 winning squares and Cuyahoga owns 1 on the winning line, <strong>both</strong> counties get <code>+1</code> win on the Map.</li><li><strong>Triple Crown Power-Up:</strong> When <strong>one single county</strong> owns all 3 winning squares:</li></ul>\n<ol><li>That county turns <strong><code>#BA0C2F</code> (Ohio Scarlet)</strong> on the Map (the only time red is used on the map!).</li><li>Unlockable chat emojis (like <code>🫃</code>) appear in the Chat dropdown <strong>only for players in that county</strong>.</li><li><strong>30-Second Archive Stamp:</strong> Exclusively the winning browser receives a 30-second prompt to stamp up to 14 emojis permanently onto that match in the Archive.</li><li><strong>Single-Game Defense:</strong> The power-up lasts for the very next single game. If that county wins the next game (or gets another Triple Crown, per Admin setting), they keep it; otherwise they lose both the emoji and red map color immediately.</li></ol>"},{"id":"v1-s4","vol":1,"num":4,"plainTitle":"Slow-Mode Emoji Chat & Reading Archive Codes","title":"Slow-Mode Emoji Chat &amp; Reading Archive Codes","html":"<ul><li><strong>Chat Tab (Zero Freeform Text, Zero Slur Moderation Needed):</strong></li><li>Displays <strong>20 fixed <code>---</code> rows</strong> (newest at the bottom; older messages scroll off and are never stored permanently).</li><li>Optional <strong><code>@</code> County Dropdown</strong> lets players call out another county (<code>[FRA]: @CUY ...</code>).</li><li><strong>14 Monochrome Black Emoji Slots</strong> (<code>X</code>, <code>O</code>, plus 18 black-ink emojis; blank slots create intentional spacing).</li><li>Global slow mode defaults to <strong>0.5 seconds</strong> (one accepted message every 500ms across all players) with a per-browser cooldown of <strong>1.5 seconds</strong>. Players just keep pressing <strong>Post</strong> until their message lands.</li><li><strong>Archive Tab (Eastern Time Year / Month / Day):</strong></li><li>Every finished game renders as a horizontal code strip, for example:</li></ul>\n<p><code>[01.1.14:20:05.FRA.R2C2.X.W] [01.2.14:20:36.CUY.R1C1.O.L] ... — X wins!</code></p>\n<ul><li>Format decoded: <code>[DayGameNo . MoveNo . HH:MM:SS_ET . ODOT_Code . RowCol . Mark . W/L/D]</code> plus any 30-second Triple Crown emoji stamp on the right.</li></ul>"},{"id":"v1-s5","vol":1,"num":5,"plainTitle":"Playing Outside Ohio (Guest Regions)","title":"Playing Outside Ohio (Guest Regions)","html":"<p>Normally, non-Ohio visitors see <code>You&#39;re not in Ohio, you&#39;re in [City, State, Country].</code> and can only watch.</p>\n<p>When you schedule an active <strong>Guest Region</strong> (a Country, State/Region, or City) in Eastern Time:</p>\n<ul><li>A dashed <code>Guest region:</code> banner appears cleanly below the <code>tic-tac-ohio</code> header (completely hidden when no campaign is active).</li><li>Visitors located inside that guest area see <code>Welcome, [Guest]! Choose an Ohio county to play for:</code> with a blank dropdown listing all 88 counties in a <strong>fresh random client-side order</strong> (no alphabetical bias toward Adams County).</li><li>Once they pick an Ohio county, that choice locks in their browser&#39;s <code>localStorage</code> for the duration of that campaign so they play and chat under that county cleanly.</li></ul>"}]},{"vol":2,"track":"admin","track_label":"2. ADMIN / OPERATOR","slug":"launch-tonight","title":"Launch Tonight: Scratch Setup Checklist","subtitle":"Step-by-step setup for your brand-new Supabase project, monsterinthecave/tictacohio repo, and tictacohio.com domain.","goal":"Go from unzipping tic-tac-ohio.zip to a live, HTTPS-secured site with your own Admin login in ~10 minutes.","slideCount":6,"slides":[{"id":"v2-s1","vol":2,"num":1,"plainTitle":"Step 1: Create a Fresh Supabase Project & Run schema.sql","title":"Step 1: Create a Fresh Supabase Project &amp; Run <code>schema.sql</code>","html":"<p>Because you are starting fresh with <code>tictacohio</code>, spin up a clean Supabase project so there are zero old tables colliding.</p>\n<div class=\"ui-mock\"><div class=\"ui-mock-bar\">--- SUPABASE DASHBOARD -&gt; NEW PROJECT ---</div><pre class=\"ui-mock-body\"><span class=\"ui-btn\">[ + New Project ]</span>\n-----------------------------------------\nOrganization:  <span class=\"ui-btn\">[ Your Personal Org   v ]</span>\nProject Name:  <span class=\"ui-btn\">[ tic-tac-ohio          ]</span>\nDB Password:   <span class=\"ui-btn\">[ ********************* ]</span>  &lt;-- Save in password manager (not used in HTML)\nRegion:        <span class=\"ui-btn\">[ East US (N. Virginia) ]</span>  &lt;-- Lowest ping (~20ms) to Ohio!\nPricing Plan:  <span class=\"ui-btn\">[ Free ($0/mo)          ]</span>\n-----------------------------------------\n               <span class=\"ui-btn\">[ Create new project ]</span></pre></div>\n<p>Wait ~60 seconds for provisioning, then open <strong>SQL Editor</strong> on the left rail:</p>\n<div class=\"ui-mock\"><div class=\"ui-mock-bar\">--- SUPABASE -&gt; SQL EDITOR ---</div><pre class=\"ui-mock-body\">Left Rail: <span class=\"ui-btn\">[ Table Editor ]</span> <span class=\"ui-btn\">[ SQL Editor * ]</span> <span class=\"ui-btn\">[ Database ]</span> <span class=\"ui-btn\">[ Project Settings ]</span>\n------------------------------------------------------------------------------\nTab: <span class=\"ui-btn\">[ + New query ]</span>\n+----------------------------------------------------------------------------+\n| -- Paste ALL 1,086 lines of RUN_ONCE_IN_SUPABASE/schema.sql here           |\n| begin;                                                                     |\n|   create extension if not exists pgcrypto;                                 |\n|   ... (10 tables, 88 counties, RLS firewall, 14 RPCs, Game #1 seed) ...    |\n| commit;                                                                    |\n+----------------------------------------------------------------------------+\nResults: Success. No rows returned                  <span class=\"ui-btn\">[ Run (Ctrl+Enter) ]</span></pre></div>\n<div class=\"callout-box\"><div class=\"callout-head\">Only Run <code>schema.sql</code> ONCE</div><div>If you ever see <code>ERROR: 42P07: relation &quot;games&quot; already exists</code>, that just means the project already had tables. Because <code>schema.sql</code> runs inside <code>begin; ... commit;</code>, Postgres rolls back cleanly with zero damage. Once live, future changes use tiny additive SQL patches instead.</div></div>"},{"id":"v2-s2","vol":2,"num":2,"plainTitle":"Step 2: Copy Your 2 Public Supabase Keys (2026 UI)","title":"Step 2: Copy Your 2 Public Supabase Keys (2026 UI)","html":"<p>In the 2026 Supabase Dashboard, the fastest spot is the <strong>Connect</strong> button in the top bar:</p>\n<div class=\"ui-mock\"><div class=\"ui-mock-bar\">--- SUPABASE TOP BAR -&gt; CONNECT DIALOG ---</div><pre class=\"ui-mock-body\">Top Bar:  <span class=\"ui-btn\">[ Project: tic-tac-ohio ]</span>               <span class=\"ui-btn\">[ * Connect ]</span>  <span class=\"ui-btn\">[ Docs ]</span>\n------------------------------------------------------------------------\nTabs:     <span class=\"ui-btn\">[ Direct Connection ]</span> <span class=\"ui-btn\">[ * App Frameworks ]</span> <span class=\"ui-btn\">[ ORMs ]</span>\n------------------------------------------------------------------------\nNEXT_PUBLIC_SUPABASE_URL =\n  <span class=\"ui-btn\">[ https://abcdefghijkl.supabase.co ]</span>                       <span class=\"ui-btn\">[ Copy ]</span>\n\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY =\n  [ sb_publishable_xxxxxxxxxxxxxxxxxxxxxxxx ]                <span class=\"ui-btn\">[ Copy ]</span>\n------------------------------------------------------------------------\nWARNING: NEVER copy sb_secret_... or service_role into public files!</pre></div>\n<p>Fallback location (bottom-left gear icon):</p>\n<ul><li><strong>Project Settings -&gt; Data API:</strong> copy <strong>Project URL</strong> (leave <strong>Enable Data API</strong> ON).</li><li><strong>Project Settings -&gt; API Keys:</strong> copy <strong>Publishable key</strong> (<code>sb_publishable_...</code>).</li></ul>"},{"id":"v2-s3","vol":2,"num":3,"plainTitle":"Step 3: Wire config.js With Zero Code Editing","title":"Step 3: Wire <code>config.js</code> With Zero Code Editing","html":"<p>Double-click <code>PUT_IN_GITHUB_REPO/index.html</code> in Brave straight from your unzipped folder. Because <code>config.js</code> still holds placeholders, the game automatically opens its built-in setup box:</p>\n<div class=\"ui-mock\"><div class=\"ui-mock-bar\">--- BRAVE BROWSER -&gt; FIRST-TIME SUPABASE SETUP ---</div><pre class=\"ui-mock-body\">--- FIRST-TIME SUPABASE SETUP ---\nProject URL:     [ https://abcdefghijkl.supabase.co          ]\nPublishable Key: [ sb_publishable_xxxxxxxxxxxxxxxxxxxxxxxx   ]\n\n<span class=\"ui-btn\">[ Test &amp; Preview Here ]</span>   <span class=\"ui-btn\">[ Download config.js ]</span>\n--------------------------------------------------------------\nStatus: Connected! Now click Download config.js and drop it\n        into PUT_IN_GITHUB_REPO/ (replacing the old one).</pre></div>\n<ul><li>The setup card actively blocks <code>sb_secret_</code> and <code>service_role</code> keys so you cannot accidentally leak god-mode access.</li><li>Replace <code>PUT_IN_GITHUB_REPO/config.js</code> with the downloaded file. Both <code>index.html</code> and <code>snapshot.mjs</code> automatically read from it forever.</li></ul>"},{"id":"v2-s4","vol":2,"num":4,"plainTitle":"Step 4: Push to monsterinthecave/tictacohio & Enable Pages + Actions","title":"Step 4: Push to <code>monsterinthecave/tictacohio</code> &amp; Enable Pages + Actions","html":"<p>Create your new public repository <strong><code>monsterinthecave/tictacohio</code></strong> on GitHub, clone it in GitHub Desktop, and copy <strong>ONLY the contents inside <code>PUT_IN_GITHUB_REPO/</code></strong> (including the hidden <strong><code>.github/</code></strong> folder!).</p>\n<blockquote class=\"tip-quote\"><strong>Important:</strong> Keep <code>LOCAL_ADMIN_MANUAL/</code> on your PC only. Do <strong>not</strong> copy it into <code>tictacohio</code> if you want this guide private! On Windows File Explorer, turn on <strong>View -&gt; Show -&gt; Hidden items</strong> to verify <code>.github/workflows/snapshot.yml</code> copied over.</blockquote>\n<p>Commit and <strong>Publish / Push</strong> in GitHub Desktop, then enable <strong>Pages</strong> and <strong>Actions write permissions</strong> (either in 15 seconds manually OR via the 1-line Scoop script below):</p>\n<div class=\"ui-mock\"><div class=\"ui-mock-bar\">--- GITHUB.COM -&gt; SETTINGS -&gt; PAGES &amp; ACTIONS ---</div><pre class=\"ui-mock-body\">Settings -&gt; Pages:\n  Source: <span class=\"ui-btn\">[ Deploy from a branch v ]</span>   Branch: <span class=\"ui-btn\">[ main v ]</span> <span class=\"ui-btn\">[ / (root) v ]</span> <span class=\"ui-btn\">[ Save ]</span>\n  Custom domain: <span class=\"ui-btn\">[ tictacohio.com                ]</span> <span class=\"ui-btn\">[ Save ]</span>\n  <span class=\"ui-btn\">[x]</span> Enforce HTTPS  (tick once DNS checks green)\n\nSettings -&gt; Actions -&gt; General -&gt; Workflow permissions:\n  (o) Read and write permissions   &lt;-- Required so snapshot.yml pushes archives/\n                                                                         <span class=\"ui-btn\">[ Save ]</span></pre></div>\n<p><strong>1-Line PowerShell Automation (Scoop + <code>gh</code> CLI):</strong></p>\n<pre class=\"code-block\" data-lang=\"powershell\"><code>if (!(Get-Command gh -EA 0)) { scoop install gh }; gh auth status 2&gt;$null; if ($LASTEXITCODE) { gh auth login -w }; gh api -X POST repos/monsterinthecave/tictacohio/pages -f &quot;source[branch]=main&quot; -f &quot;source[path]=/&quot; 2&gt;$null; gh api -X PUT repos/monsterinthecave/tictacohio/actions/permissions/workflow -f default_workflow_permissions=write; Start-Process &quot;https://monsterinthecave.github.io/tictacohio/&quot;</code></pre>"},{"id":"v2-s5","vol":2,"num":5,"plainTitle":"Step 5: Connect tictacohio.com DNS & HTTPS","title":"Step 5: Connect <code>tictacohio.com</code> DNS &amp; HTTPS","html":"<figure class=\"meme-box\" title=\"Click for secret bonk SFX\"><img class=\"meme-img\" src=\"https://upload.wikimedia.org/wikipedia/commons/8/87/Fire_fighters_with_hose_and_dumpster_fire.jpg\" alt=\"Firefighters putting out a dumpster fire (Public Domain)\" loading=\"lazy\"><figcaption><div class=\"meme-cap\">&quot;Forgetting to check your 4 apex A records and wondering why HTTPS stays stuck.&quot;</div><div class=\"meme-src\">Fire fighters with hose and dumpster fire.jpg (Public Domain, Wikimedia Commons)</div></figcaption></figure>\n<p>Because <code>tictacohio.com</code> is a brand-new domain on a brand-new repo, there is zero domain-migration conflict with your old repo. Just set these exact DNS records at your domain registrar (Namecheap, Cloudflare, Porkbun, etc.):</p>\n<div class=\"tbl-wrap\"><table><thead><tr><th>Record Type</th><th>Host / Name</th><th>Value / Target</th><th>Notes</th></tr></thead><tbody><tr><td><strong><code>A</code></strong></td><td><code>@</code></td><td><code>185.199.108.153</code></td><td>GitHub Pages IP #1</td></tr><tr><td><strong><code>A</code></strong></td><td><code>@</code></td><td><code>185.199.109.153</code></td><td>GitHub Pages IP #2</td></tr><tr><td><strong><code>A</code></strong></td><td><code>@</code></td><td><code>185.199.110.153</code></td><td>GitHub Pages IP #3</td></tr><tr><td><strong><code>A</code></strong></td><td><code>@</code></td><td><code>185.199.111.153</code></td><td>GitHub Pages IP #4</td></tr><tr><td><strong><code>CNAME</code></strong> <em>(optional)</em></td><td><code>www</code></td><td><code>monsterinthecave.github.io</code></td><td>Redirects <code>www.tictacohio.com</code> cleanly</td></tr></tbody></table></div>\n<ol><li>Save those DNS records at your registrar (remove any default &quot;parking&quot; <code>A</code> records first!).</li><li>Go to <code>monsterinthecave/tictacohio</code> -&gt; <strong>Settings -&gt; Pages</strong> -&gt; enter <code>tictacohio.com</code> -&gt; <strong>Save</strong>.</li><li>Wait 2–10 minutes for GitHub&#39;s green DNS check + Let&#39;s Encrypt HTTPS certificate, then check <strong>Enforce HTTPS</strong>.</li></ol>"},{"id":"v2-s6","vol":2,"num":6,"plainTitle":"Step 6: First Admin Login & Changing Default Credentials","title":"Step 6: First Admin Login &amp; Changing Default Credentials","html":"<p>The instant <code>https://tictacohio.com</code> (or <code>https://monsterinthecave.github.io/tictacohio/</code>) loads, lock down your Admin login <strong>immediately</strong>:</p>\n<ol><li>Open the secret Admin Center:</li></ol>\n<ul><li><strong>Desktop:</strong> Hold <strong><code>Shift</code></strong> and type <strong><code>tictacadmin</code></strong> (outside any text input).</li><li><strong>Mobile:</strong> Tap the <strong><code>tic-tac-ohio</code></strong> header box <strong>7 times within 4 seconds</strong>.</li><li><strong>Direct URL:</strong> Open <code>https://tictacohio.com/#admin</code>.</li></ul>\n<ol><li>Sign in with the temporary seed credentials:</li></ol>\n<ul><li>Username (4 digits): <strong><code>0000</code></strong></li><li>PIN (24 digits): <strong><code>000000000000000000000000</code></strong></li></ul>\n<ol><li>Click the <strong>Credentials</strong> tab -&gt; enter a brand-new <strong>4-digit username</strong> + <strong>24-digit numeric PIN</strong> -&gt; save them in your password manager -&gt; click <strong>Update Credentials</strong>.</li><li>Test placing 1 move, posting 1 chat emoji, and clicking <strong>Actions -&gt; Snapshot Daily Archives -&gt; Run workflow</strong> on GitHub to confirm a green checkmark. <strong>You are live!</strong></li></ol>"}]},{"vol":3,"track":"admin","track_label":"2. ADMIN / OPERATOR","slug":"admin-operations","title":"The Real Admin Operations Manual","subtitle":"Complete guide to every Admin Center tab, multi-region campaigns, backups/pruning, viral emergencies, and editing text yourself.","goal":"Operate, customize, moderate, and maintain tic-tac-ohio long-term with zero guesswork.","slideCount":6,"slides":[{"id":"v3-s1","vol":3,"num":1,"plainTitle":"Admin Center Control Deck (All 6 Tabs Mapped)","title":"Admin Center Control Deck (All 6 Tabs Mapped)","html":"<p>Your Admin Center runs right inside the live website with zero separate admin server. Credentials live <strong>only in browser RAM</strong> while the modal is open (refreshing the tab logs you out cleanly). Five wrong login guesses trigger a <strong>15-minute database lockout</strong>.</p>\n<div class=\"ui-mock\"><div class=\"ui-mock-bar\">--- ADMIN CENTER -&gt; NAVIGATION &amp; CONTROLS ---</div><pre class=\"ui-mock-body\">--- ADMIN CENTER ---                                                <span class=\"ui-btn\">[ Close ]</span>\n-----------------------------------------------------------------------------\n<span class=\"ui-btn\">[ Controls &amp; Colors ]</span> <span class=\"ui-btn\">[ Customize Page ]</span> <span class=\"ui-btn\">[ Emojis ]</span> <span class=\"ui-btn\">[ Guest Regions ]</span> <span class=\"ui-btn\">[ Archive &amp; DB ]</span> <span class=\"ui-btn\">[ Credentials ]</span>\n-----------------------------------------------------------------------------\nMove cooldown (sec):       <span class=\"ui-btn\">[ 30   ]</span>    Triple Crown keep: <span class=\"ui-btn\">[ Any win (next game) v ]</span>\nChat global cooldown (ms): <span class=\"ui-btn\">[ 500  ]</span>    <span class=\"ui-btn\">[ ]</span> Pause chat\nChat user cooldown (ms):   <span class=\"ui-btn\">[ 1500 ]</span>    <span class=\"ui-btn\">[ ]</span> Close site for maintenance\nBackground: <span class=\"ui-btn\">[ #DCC9A8 ]</span>    Ink: <span class=\"ui-btn\">[ #141215 ]</span>    Accent: <span class=\"ui-btn\">[ #BA0C2F ]</span>\n<span class=\"ui-btn\">[ Save Controls &amp; Colors ]</span></pre></div>\n<p>Every save writes to the single <code>site_config</code> row, bumps <code>version = version + 1</code>, and pushes your changes to all active browsers automatically on their next sync without requiring a redeploy!</p>"},{"id":"v3-s2","vol":3,"num":2,"plainTitle":"Tab 1 & Tab 2: Controls, Live Themes, Text Editing & Custom Footer","title":"Tab 1 &amp; Tab 2: Controls, Live Themes, Text Editing &amp; Custom Footer","html":"<ul><li><strong>Controls &amp; Colors:</strong></li><li><code>Move cooldown (sec)</code>: <code>1</code> to <code>3600</code> (default <code>30</code>). Raising this during a massive spike cuts polling traffic immediately.</li><li><code>Chat global cooldown (ms)</code>: <code>100</code> to <code>60000</code> (default <code>500</code> = 2 messages/sec max).</li><li><code>Chat user cooldown (ms)</code>: <code>0</code> to <code>300000</code> (default <code>1500</code> = 1.5s per browser).</li><li><code>Triple Crown keep</code>: switch between <strong>Any win (next game)</strong> (default) or <strong>Triple Crown only</strong> (strict back-to-back!).</li><li><strong>Live 3-Color Theme (<code>Background</code>, <code>Ink</code>, <code>Accent</code>):</strong> Repaints the whole site (<code>--bg</code>, <code>--ink</code>, <code>--accent</code>, hover tints, SVG strokes) AND automatically updates the unlabeled hex list on the <strong>About</strong> tab!</li><li><strong>Customize Page:</strong></li><li>Edit <strong>every single heading, tab label, button label, and status template</strong> (<code>{county}</code>, <code>{city}</code>, <code>{sec}</code>, <code>{code}</code> placeholders preserved).</li><li>Add, edit, or delete lines inside <strong>Affirmations</strong>, <strong>Negatives</strong> (keep both <code>Pass.</code> and <code>Hard pass.</code> if you want the combo!), and <strong>Win Lines</strong>.</li><li><strong>Custom Footer HTML (<code>footer_html</code>):</strong> Renders at the bottom of every tab AND the Maintenance screen (great for announcements, links, or simple banners). <strong>Safety Rule:</strong> Only paste HTML/scripts you personally trust; never paste sketchy third-party <code>&lt;script&gt;</code> tags here!</li></ul>"},{"id":"v3-s3","vol":3,"num":3,"plainTitle":"Tab 3 & Tab 4: Emojis & Multi-Region Guest Wizard","title":"Tab 3 &amp; Tab 4: Emojis &amp; Multi-Region Guest Wizard","html":"<ul><li><strong>Emojis Tab:</strong></li><li>Add new emojis, toggle <strong>Active</strong> ON/OFF (hide seasonal emojis without deleting them), or tick <strong>Unlockable</strong> to make an emoji exclusive to the active Triple Crown county!</li><li><strong>Guest Regions Tab (Unlimited Overlapping Countries + States/Regions + Cities!):</strong></li></ul>\n<div class=\"ui-mock\"><div class=\"ui-mock-bar\">--- ADMIN CENTER -&gt; GUEST REGIONS WIZARD ---</div><pre class=\"ui-mock-body\">--- GUEST REGIONS (Eastern Time) ---           <span class=\"ui-btn\">[ + Add Guest Region ]</span>\n---------------------------------------------------------------------\n1. Japan (country)              2026-12-31T00:00 -&gt; 2027-01-02T23:59  <span class=\"ui-btn\">[ Edit ]</span> <span class=\"ui-btn\">[ Delete ]</span>\n2. Kyoto, Japan (city)          2026-12-31T00:00 -&gt; 2027-01-01T23:59  <span class=\"ui-btn\">[ Edit ]</span> <span class=\"ui-btn\">[ Delete ]</span>\n3. Ontario, Canada (region)     2026-12-31T00:00 -&gt; 2027-01-02T23:59  <span class=\"ui-btn\">[ Edit ]</span> <span class=\"ui-btn\">[ Delete ]</span>\n---------------------------------------------------------------------\nChoose guest region type:\n<span class=\"ui-btn\">[ Country ]</span>   <span class=\"ui-btn\">[ State / Region ]</span>   <span class=\"ui-btn\">[ City ]</span>   <span class=\"ui-btn\">[ Back ]</span></pre></div>\n<ul><li><strong>How the 3 Tiers Work:</strong></li><li><strong>Country</strong> &amp; <strong>State / Region</strong> lazy-load the full ISO 3166-1 / 3166-2 list only when you open this wizard (regular players download 0 KB of world geography).</li><li><strong>City</strong> verifies live against Open-Meteo&#39;s free no-key Geocoding API and asks you to confirm the exact match before picking <strong>Eastern Time</strong> start/end dates and your erasable <code>Guest region:</code> banner text.</li><li>You can stack as many simultaneous Country + State/Region + City rules as you want! <em>(Note: in Vol. 4 Decision Menu, Finding #5 upgrades overlap priority to always match <strong>City -&gt; State/Region -&gt; Country</strong>.)</em></li></ul>"},{"id":"v3-s4","vol":3,"num":4,"plainTitle":"Tab 5: Hybrid Archives, Backups, Safe Pruning & Start Over","title":"Tab 5: Hybrid Archives, Backups, Safe Pruning &amp; Start Over","html":"<p>Your archive system uses <strong>two layers</strong> so storage stays tiny and browsing old days costs <strong>0 bytes of Supabase egress</strong>:</p>\n<ol><li>Every 6 hours, <code>.github/workflows/snapshot.yml</code> pulls finished Eastern Time days from Supabase into <code>archives/YYYY-MM-DD.json</code> + <code>archives/index.json</code> inside your GitHub repo.</li><li>When visitors pick a past day in the Archive tab, their browser fetches the static JSON from GitHub Pages CDN. Only <strong>today</strong> queries Supabase!</li></ol>\n<ul><li><strong>Admin Exports:</strong> Inside <strong>Archive &amp; DB</strong>, download any date range as <strong>Excel-ready CSV</strong> or <strong>JSON</strong> straight to your PC for offline cold backups.</li><li><strong>Safeguarded Pruning (<code>Prune Finished Games Before Date</code>):</strong></li><li>Postgres enforces a <strong>mandatory 2-day overlap failsafe</strong> (physically refuses to delete today or yesterday).</li><li>It checks GitHub&#39;s <code>archives/index.json</code> first and <strong>aborts</strong> if any older day has not been snapshotted yet!</li><li>Pruning deletes old rows from <code>games</code>/<code>moves</code> to free Supabase&#39;s 500 MB storage while <strong>keeping all 88 Map win totals intact</strong> (<code>county_stats</code> is separate!).</li><li><strong>Complete Start Over:</strong> Requires typing <strong><code>RESET TIC-TAC-OHIO</code></strong> verbatim. Wipes games, moves, map stats, power-up, and chat, resets Game <code>#1</code>, and <strong>keeps your <code>site_config</code> &amp; Admin login untouched</strong>.</li></ul>"},{"id":"v3-s5","vol":3,"num":5,"plainTitle":"Free Tier Caps, Cloudflare Free & Viral Emergency Runbook","title":"Free Tier Caps, Cloudflare Free &amp; Viral Emergency Runbook","html":"<p>Know your exact <strong>Supabase Free Tier ($0/mo)</strong> ceilings:</p>\n<div class=\"tbl-wrap\"><table><thead><tr><th>Resource</th><th>Free Cap</th><th>Real Bottleneck?</th><th>Your Built-In Protection</th></tr></thead><tbody><tr><td><strong>DB Storage</strong></td><td><strong>500 MB</strong></td><td>Low (~1–10+ yrs)</td><td>Safeguarded pruning + 1-row chat ring buffer</td></tr><tr><td><strong>API Requests</strong></td><td><strong>Unlimited</strong></td><td>No</td><td>Bounded by Nano CPU, not count</td></tr><tr><td><strong>Egress (Bandwidth)</strong></td><td><strong>5 GB / mo</strong></td><td><strong>YES (#1 cap!)</strong></td><td>Countdown-sleep polling + 60B chat delta + GitHub static archives</td></tr><tr><td><strong>Inactivity Pause</strong></td><td><strong>7 idle days</strong></td><td>Solved!</td><td><code>snapshot.yml</code> pings Postgres every 6 hours automatically</td></tr></tbody></table></div>\n<p><strong>60-Second Viral Emergency Runbook (If <code>tictacohio.com</code> Blows Up Tonight):</strong></p>\n<ol><li>Open <strong>Supabase Dashboard -&gt; Usage</strong> to watch <strong>Egress</strong> and <strong>CPU</strong>.</li><li>Open <strong>Admin -&gt; Controls &amp; Colors</strong>:</li></ol>\n<ul><li>Raise <strong>Chat global cooldown</strong> from <code>500ms</code> to <code>2000ms–5000ms</code>, OR tick <strong><code>[x] Pause chat</code></strong> to slash live chat traffic instantly.</li><li>Raise <strong>Move cooldown</strong> from <code>30s</code> to <code>45s–60s</code> so browsers sleep longer between polls.</li></ul>\n<ol><li>Approaching ~80% of 5 GB? Toggle <strong><code>[x] Close site for maintenance</code></strong> (stops all live polling automatically!) OR upgrade to <strong>Supabase Pro ($25 for 1 month = 250 GB egress)</strong> and drop back to Free next month.</li><li><strong>Cloudflare Free (Optional Tier 1):</strong> Pointing <code>tictacohio.com</code> DNS through Cloudflare Free (orange cloud) gives free DDoS protection + edge caching for GitHub Pages files, though direct <code>*.supabase.co</code> RPC calls still rely on your Postgres caps &amp; Finding #1.</li></ol>"},{"id":"v3-s6","vol":3,"num":6,"plainTitle":"Editing Text, Links & Code Yourself Going Forward","title":"Editing Text, Links &amp; Code Yourself Going Forward","html":"<p>Know what takes <strong>0 redeploys</strong> vs. what takes a <strong>10-second drag-and-drop</strong>:</p>\n<div class=\"tbl-wrap\"><table><thead><tr><th>What You Want to Change</th><th>Where to Edit It</th><th>Need to Push to GitHub?</th></tr></thead><tbody><tr><td>Cooldowns, colors, emojis, Guest Regions, maintenance, chat pause</td><td><strong>Admin Center</strong> on <code>tictacohio.com</code></td><td><strong>NO</strong> (live in &lt;3 seconds!)</td></tr><tr><td>Site title, subtitle, tab labels, rules, taunts, win lines, footer HTML</td><td><strong>Admin -&gt; Customize Page</strong></td><td><strong>NO</strong> (live in &lt;3 seconds!)</td></tr><tr><td>About page links (<code>tism.help</code>, <code>zine.help</code>, <code>Twitter</code>)</td><td><code>PUT_IN_GITHUB_REPO/index.html</code> (<code>view-about</code>)</td><td>Yes: save &amp; push <code>index.html</code></td></tr><tr><td>An Ohio county&#39;s official website URL (<code>.org</code> -&gt; <code>.gov</code>)</td><td><code>PUT_IN_GITHUB_REPO/index.html</code> (<code>OHIO_DATA</code>)</td><td>Yes: search county name, update <code>url</code>, push</td></tr><tr><td>SQL hardening or new backend rule</td><td>Supabase <strong>SQL Editor</strong> (small additive patch!)</td><td>Only if UI also changed</td></tr></tbody></table></div>\n<p><strong>The Golden Update Rule:</strong> Whenever you drop a new <code>index.html</code> into <code>monsterinthecave/tictacohio</code>, <strong>NEVER overwrite <code>config.js</code>, <code>CNAME</code>, or <code>archives/</code></strong>. Your keys and historical archives stay wired automatically!</p>"}]},{"vol":4,"track":"admin","track_label":"2. ADMIN / OPERATOR","slug":"decision-menu","title":"Your Hardening & SQL Decision Menu","subtitle":"Review the 6 real audit findings (explained in Vol. 5), check what you want applied, and copy your spec back to chat.","goal":"Make informed, concrete SQL and frontend hardening choices without letting anyone blindly rewrite your backend.","slideCount":4,"slides":[{"id":"v4-s1","vol":4,"num":1,"plainTitle":"How to Use This Decision Menu","title":"How to Use This Decision Menu","html":"<p>None of the 6 audit fixes below have been applied to <code>schema.sql</code> or <code>index.html</code> yet so you can review them first. Read the security summary in <strong>Volume 5</strong> (5 minutes), come back here, check your boxes, and click <strong>Copy My Decision Spec</strong>.</p>\n<p>When you paste that spec back into chat, I will ship:</p>\n<ol><li>A tiny <strong>additive SQL migration</strong> (<code>migration_harden_v1.sql</code>) you paste once into Supabase SQL Editor (<strong>zero tables dropped, zero games wiped, zero downtime</strong>).</li><li>An updated drag-and-drop <strong><code>index.html</code></strong> (leaving <code>config.js</code>, <code>CNAME</code>, and <code>archives/</code> untouched), verified against our 300+ check <code>verify_all.mjs</code> safety harness!</li></ol>"},{"id":"v4-s2","vol":4,"num":2,"plainTitle":"Part A: SQL Security Hardening Decisions (Additive Migration)","title":"Part A: SQL Security Hardening Decisions (Additive Migration)","html":"<label class=\"decision-item\" data-dec-id=\"d_f1\"><input type=\"checkbox\" checked data-title=\"Finding #1 (HIGH): Revoke Direct Table SELECT on `games`, `moves`, `county_stats`, `powerup_state`, `chat_state`\"><div><div><span class=\"dec-tag rec\">RECOMMENDED</span> <strong>Finding #1 (HIGH): Revoke Direct Table SELECT on <code>games</code>, <code>moves</code>, <code>county_stats</code>, <code>powerup_state</code>, <code>chat_state</code></strong></div><div class=\"dec-desc\">Closes <code>schema.sql:1060</code>. Blocks <code>curl /rest/v1/moves?select=*</code> bots from dumping tables and draining your 5 GB Supabase egress; forces 100% of reads through capped RPCs.</div></div></label>\n<label class=\"decision-item\" data-dec-id=\"d_f2\"><input type=\"checkbox\" checked data-title=\"Finding #2 (MED): Require &gt;=16-char `p_client_key` in `post_chat()` when per-user cooldown is active\"><div><div><span class=\"dec-tag rec\">RECOMMENDED</span> <strong>Finding #2 (MED): Require &gt;=16-char <code>p_client_key</code> in <code>post_chat()</code> when per-user cooldown is active</strong></div><div class=\"dec-desc\">Closes <code>schema.sql:738</code>. Stops scripts from sending <code>p_client_key: &quot;&quot;</code> to bypass <code>chat_user_cooldown_ms</code>.</div></div></label>\n<label class=\"decision-item\" data-dec-id=\"d_f3\"><input type=\"checkbox\" checked data-title=\"Finding #3 (MED): Add `get_public_config()` RPC &amp; Revoke Direct `SELECT` on `site_config`\"><div><div><span class=\"dec-tag rec\">RECOMMENDED</span> <strong>Finding #3 (MED): Add <code>get_public_config()</code> RPC &amp; Revoke Direct <code>SELECT</code> on <code>site_config</code></strong></div><div class=\"dec-desc\">Filters <code>guest_regions</code> server-side so DevTools snoops cannot peek at unannounced future Guest Region schedules before they start.</div></div></label>\n<label class=\"decision-item\" data-dec-id=\"d_f4\"><input type=\"checkbox\" checked data-title=\"Finding #4 (LOW-MED): Pre-Validate 4-Digit / 24-Digit Regex Before `crypt()` in `_verify_admin()`\"><div><div><span class=\"dec-tag rec\">RECOMMENDED</span> <strong>Finding #4 (LOW-MED): Pre-Validate 4-Digit / 24-Digit Regex Before <code>crypt()</code> in <code>_verify_admin()</code></strong></div><div class=\"dec-desc\">Closes <code>schema.sql:266</code>. Rejects 50 KB junk payloads before burning Nano CPU on bcrypt (while still incrementing the 5-try/15-min lockout).</div></div></label>\n<label class=\"decision-item\" data-dec-id=\"d_f6\"><input type=\"checkbox\"  data-title=\"Finding #6 (LOW): Validate Theme Hex Codes (`^#[0-9A-Fa-f]{6}$`) &amp; Cap `footer_html` at 16 KB in `admin_save_config()`\"><div><div><span class=\"dec-tag \">OPTIONAL</span> <strong>Finding #6 (LOW): Validate Theme Hex Codes (<code>^#[0-9A-Fa-f]{6}$</code>) &amp; Cap <code>footer_html</code> at 16 KB in <code>admin_save_config()</code></strong></div><div class=\"dec-desc\">Prevents accidental malformed CSS colors or giant pastes from breaking <code>site_config</code>.</div></div></label>"},{"id":"v4-s3","vol":4,"num":3,"plainTitle":"Part B: Frontend, Multi-Region & Ops Decisions","title":"Part B: Frontend, Multi-Region &amp; Ops Decisions","html":"<label class=\"decision-item\" data-dec-id=\"d_f5\"><input type=\"checkbox\" checked data-title=\"Finding #5 (LOW): Sort Multi-Region Matching Strictly: City -&gt; State/Region -&gt; Country\"><div><div><span class=\"dec-tag rec\">RECOMMENDED</span> <strong>Finding #5 (LOW): Sort Multi-Region Matching Strictly: City -&gt; State/Region -&gt; Country</strong></div><div class=\"dec-desc\">Upgrades <code>matchGuestRegion()</code> (<code>index.html:1170</code>) so overlapping Guest Regions (e.g. Japan + Kyoto) always match the most specific region first.</div></div></label>\n<label class=\"decision-item\" data-dec-id=\"d_chat_min\"><input type=\"checkbox\"  data-title=\"Allow `chat_cooldown_ms` down to `10ms` in `schema.sql` check constraint (keep default `500ms`)\"><div><div><span class=\"dec-tag \">OPTIONAL</span> <strong>Allow <code>chat_cooldown_ms</code> down to <code>10ms</code> in <code>schema.sql</code> check constraint (keep default <code>500ms</code>)</strong></div><div class=\"dec-desc\">Currently <code>site_config</code> enforces <code>between 100 and 60000</code>. Lowering the floor to <code>10</code> lets you test ultra-fast slow-mode during small streams without editing SQL later.</div></div></label>\n<label class=\"decision-item\" data-dec-id=\"d_cf\"><input type=\"checkbox\"  data-title=\"Prepare step-by-step Cloudflare Free DNS Proxy guide for `tictacohio.com`\"><div><div><span class=\"dec-tag \">OPTIONAL</span> <strong>Prepare step-by-step Cloudflare Free DNS Proxy guide for <code>tictacohio.com</code></strong></div><div class=\"dec-desc\">Adds free DDoS shielding and edge caching in front of GitHub Pages when you are ready.</div></div></label>"},{"id":"v4-s4","vol":4,"num":4,"plainTitle":"Export Your Decision Spec","title":"Export Your Decision Spec","html":"<p>All checkboxes save automatically in <code>localStorage</code>. Click below to copy your exact checklist and paste it straight back into chat whenever you are ready for the hardening pass:</p>\n<div class=\"dec-export-wrap\"><button type=\"button\" id=\"dec-export-btn\" class=\"btn-accent\">Copy My Decision Spec</button><span id=\"dec-export-msg\" class=\"mono-small\"></span><textarea id=\"dec-export-out\" rows=\"9\" readonly style=\"display:none;width:100%;margin-top:8px\"></textarea></div>"}]},{"vol":5,"track":"dev","track_label":"3. DEV / UNDER THE HOOD","slug":"dev-security-updates","title":"Brief Dev, Security & Future Updates Guide","subtitle":"How the RPC architecture works, security model, the 6 real audit findings, future migrations, and your safety harness.","goal":"Understand the code, spot security holes, and handle future updates or edits confidently over the next 5+ years.","slideCount":9,"slides":[{"id":"v5-s1","vol":5,"num":1,"plainTitle":"Architecture & File Map (Zero-Build Static + Postgres RPC)","title":"Architecture &amp; File Map (Zero-Build Static + Postgres RPC)","html":"<figure class=\"meme-box\" title=\"Click for secret bonk SFX\"><img class=\"meme-img\" src=\"https://upload.wikimedia.org/wikipedia/commons/3/35/Tux.svg\" alt=\"Tux the Linux Penguin by Larry Ewing\" loading=\"lazy\"><figcaption><div class=\"meme-cap\">&quot;No React build step, no Docker, no 900 npm packages. One HTML file + PostgreSQL.&quot;</div><div class=\"meme-src\">Tux.svg by Larry Ewing (Attribution / Free)</div></figcaption></figure>\n<pre class=\"ascii-diagram\">  Player Browser (Brave/Mobile) &lt;---&gt; GitHub Pages CDN (tictacohio.com: index.html + config.js + archives/)\n        |                                       ^\n        | GPS stays ON DEVICE                   | Every 6h: GitHub Action runs snapshot.mjs\n        v                                       |\n  BigDataCloud (free client API)         Supabase PostgreSQL + PostgREST\n  lat/lon -&gt; &quot;Franklin County&quot;           (10 Tables + RLS + 14 SQL RPCs)</pre>\n<div class=\"tbl-wrap\"><table><thead><tr><th>File</th><th>Runs On</th><th>Job</th><th>Overwrite on Updates?</th></tr></thead><tbody><tr><td><code>PUT_IN_GITHUB_REPO/index.html</code></td><td>Browser</td><td>Full UI, CSS, 23 KB Census Ohio SVG, Admin modal, Setup Card.</td><td><strong>YES</strong> (drag &amp; drop).</td></tr><tr><td><code>PUT_IN_GITHUB_REPO/config.js</code></td><td>Browser <strong>&amp;</strong> Node</td><td>6 lines attaching <code>globalThis.TTT_CONFIG</code> (no <code>export</code> so <code>&lt;script&gt;</code> &amp; ESM <code>import</code> both read it!).</td><td><strong>NEVER</strong> once configured!</td></tr><tr><td><code>PUT_IN_GITHUB_REPO/snapshot.mjs</code></td><td>GitHub Actions</td><td>Pulls finished days via <code>get_archive_day()</code>, merges 3-day overlap into <code>archives/</code>.</td><td>Rarely.</td></tr><tr><td><code>PUT_IN_GITHUB_REPO/.github/workflows/snapshot.yml</code></td><td>GitHub Actions</td><td>6-hour cron (prevents 7-day Supabase pause) + <code>if [ ! -d archives ]</code> guard + <code>concurrency</code> lock.</td><td>Rarely.</td></tr><tr><td><code>RUN_ONCE_IN_SUPABASE/schema.sql</code></td><td>Supabase SQL</td><td>Creates 10 tables, 88 ODOT counties, RLS firewall, and 14 RPCs inside <code>begin; ... commit;</code>.</td><td><strong>NO</strong> (use small migrations).</td></tr></tbody></table></div>\n<div class=\"vocab-card\"><span class=\"vocab-tag\">VOCAB</span> <strong>RPC (Remote Procedure Call)</strong> — Calling a named SQL function inside Postgres (<code>ttt_move</code>, <code>post_chat</code>) over HTTPS instead of letting browsers edit raw tables directly.</div>\n<div class=\"vocab-card\"><span class=\"vocab-tag\">VOCAB</span> <strong>PostgREST</strong> — The layer inside Supabase that exposes your Postgres tables and RPC functions as a JSON HTTPS API (<code>/rest/v1/rpc/&lt;name&gt;</code>).</div>"},{"id":"v5-s2","vol":5,"num":2,"plainTitle":"How ttt_move() & security definer Prevent Cheating and Races","title":"How <code>ttt_move()</code> &amp; <code>security definer</code> Prevent Cheating and Races","html":"<figure class=\"meme-box\" title=\"Click for secret bonk SFX\"><pre class=\"meme-ascii\">        .--------.\n      .&#39;          &#39;.\n     /   __    __   \\\n    |   ( o)  ( o)   |   &gt; wait... anon has ZERO\n    |       __       |     table write permissions\n     \\    \\____/    /      and it STILL works?!\n      &#39;.          .&#39;\n     ___&#39;--------&#39;___\n    /   /        \\   \\</pre><figcaption><div class=\"meme-cap\">&quot;Wait... anon has ZERO write permissions on any table, yet moves still work?!&quot;</div><div class=\"meme-src\">Classic Wojak / Feels Guy (2009 Vichan origin; CC0 ASCII riff)</div></figcaption></figure>\n<p>Players (<code>anon</code> via <code>sb_publishable_</code>) have <strong><code>REVOKE ALL</code></strong> on every table. They cannot <code>INSERT</code>, <code>UPDATE</code>, or <code>DELETE</code> a single row directly. Instead, <code>index.html</code> calls <strong><code>security definer</code></strong> SQL functions (<code>schema.sql:399–616</code>) that act like a bank teller behind bulletproof glass:</p>\n<pre class=\"code-block\" data-lang=\"sql\"><code>select * into g from public.games where id = p_game_id for update;\nif g.version is distinct from p_expected_version then\n  return json_build_object(&#39;ok&#39;, false, &#39;reason&#39;, &#39;stale&#39;);\nend if;\nif g.last_action_at &gt; v_now - make_interval(secs =&gt; cfg.move_cooldown_sec) then\n  return json_build_object(&#39;ok&#39;, false, &#39;reason&#39;, &#39;cooldown&#39;);\nend if;</code></pre>\n<ul><li><strong><code>FOR UPDATE</code> (Atomic Row Lock):</strong> When 500 Ohioans tap Square 4 simultaneously, Postgres lines them up strictly single-file. Tap #1 writes the square, bumps <code>version</code>, spawns the next board on win, updates <code>county_stats</code> + <code>powerup_state</code>, and commits in ~1.5ms. Taps #2–#500 wake up, see the bumped <code>version</code>, and bounce cleanly as <code>stale</code> (<code>&quot;Hard pass.&quot;</code>).</li><li><strong><code>set search_path = public, extensions</code>:</strong> Pinned on every <code>security definer</code> function to block Postgres search-path privilege hijacking.</li></ul>\n<div class=\"vocab-card\"><span class=\"vocab-tag\">VOCAB</span> <strong>Atomic Row Lock (<code>FOR UPDATE</code>)</strong> — Exclusive database lock on one row for a transaction&#39;s duration, guaranteeing strict first-come-first-served ordering under concurrency.</div>\n<div class=\"vocab-card\"><span class=\"vocab-tag\">VOCAB</span> <strong><code>security definer</code></strong> — Executes an RPC with the database owner&#39;s privileges strictly following the function&#39;s validation rules, so untrusted browsers never need raw table write access.</div>"},{"id":"v5-s3","vol":5,"num":3,"plainTitle":"Smart Data Shapes Inside schema.sql","title":"Smart Data Shapes Inside <code>schema.sql</code>","html":"<p>Every table was shaped to keep free-tier Nano compute cool and prevent data loss:</p>\n<ul><li><strong><code>ohio_counties</code> (88 static rows) + Foreign Keys:</strong> Guarantees only valid 3-letter ODOT codes (<code>ADA</code>..<code>WYA</code>) can ever enter <code>moves</code>, <code>county_stats</code>, or <code>chat_state</code>.</li><li><strong>Partial Unique Index (<code>schema.sql:186</code>):</strong> <code>create unique index one_active_game on public.games (status) where status = &#39;active&#39;;</code> makes dual active boards mathematically impossible.</li><li><strong><code>county_stats</code> (88 persistent rows):</strong> Separate from <code>games</code>, so pruning old archived games NEVER resets Map win totals or <code>&quot;Last game won:&quot;</code>.</li><li><strong>1-Row 20-Slot JSONB Chat Ring Buffer (<code>public.chat_state</code>, <code>schema.sql:237</code> &amp; <code>785–799</code>):</strong> Instead of running high-churn <code>INSERT</code> + <code>DELETE</code> (which leaves Postgres MVCC dead tuples and hammers autovacuum), all 20 chat slots live in <strong>one single 8 KB row forever</strong>. Stale <code>chat_rate_limits</code> keys sweep only once every 200 messages (<code>% 200 = 0</code>).</li><li><strong>30s Triple Crown Claim Token (<code>schema.sql:575–578</code>):</strong> <code>gen_random_bytes(24)</code> (192 bits of OS entropy) is returned <strong>only</strong> in the winning HTTP response, while only its <strong>SHA-256 hash</strong> sits inside private table <code>triple_crown_claims</code>.</li></ul>\n<div class=\"vocab-card\"><span class=\"vocab-tag\">VOCAB</span> <strong>MVCC Dead Tuples</strong> — In Postgres, <code>DELETE</code> leaves old invisible row versions until background autovacuum cleans them. Storing chat in a 1-row JSONB ring buffer avoids chat-row deletes completely.</div>\n<div class=\"vocab-card\"><span class=\"vocab-tag\">VOCAB</span> <strong>Row Level Security (RLS)</strong> — Postgres table-level firewall (<code>ENABLE ROW LEVEL SECURITY</code>). With RLS ON and zero policies, private tables (<code>admin_auth</code>, <code>triple_crown_claims</code>, <code>chat_rate_limits</code>) return 0 rows / 403 publicly.</div>"},{"id":"v5-s4","vol":5,"num":4,"plainTitle":"Security Reality & The 6 Real Audit Findings","title":"Security Reality &amp; The 6 Real Audit Findings","html":"<figure class=\"meme-box\" title=\"Click for secret bonk SFX\"><img class=\"meme-img\" src=\"https://upload.wikimedia.org/wikipedia/commons/e/ec/Penny_Magazine_1833_037_The_Tree_frog.jpg\" alt=\"1833 Penny Magazine Tree Frog woodcut (Public Domain)\" loading=\"lazy\"><figcaption><div class=\"meme-cap\">&quot;Browser check: &#39;Please send real data.&#39; Attacker with curl: &#39;Feels good man.&#39;&quot;</div><div class=\"meme-src\">Penny Magazine 1833 The Tree Frog (Public Domain, Wikimedia Commons)</div></figcaption></figure>\n<p><strong>Rule #0:</strong> Everything in <code>index.html</code> and <code>config.js</code> is public. Anyone can hit your Supabase endpoints with <code>curl</code>.</p>\n<ul><li><strong>Honest Limits:</strong> (1) A nerd can spoof browser GPS in DevTools, yet they are <strong>still bound by the 30-second atomic row lock</strong> and cannot corrupt the board. (2) Admin-only <code>footer_html</code> intentionally renders raw HTML, so never paste untrusted <code>&lt;script&gt;</code> tags there.</li><li><strong>Admin Auth (<code>schema.sql:147–163</code>, <code>255–280</code>):</strong> 4-digit username + 24-digit PIN (<span class=\"math-inline\">10<sup>24</sup></span> combos) stored solely as salted <strong>bcrypt</strong> hashes in zero-public-policy <code>admin_auth</code>, locked for 15 minutes after 5 misses, with <code>_verify_admin</code> explicitly <code>REVOKE</code>d from <code>public</code>/<code>anon</code>.</li></ul>\n<p><strong>The 6 Real Audit Findings Ready in Your Volume 4 Decision Menu:</strong></p>\n<ol><li><strong>HIGH (<code>schema.sql:1060</code>):</strong> Raw <code>grant select on games, moves, county_stats, powerup_state, chat_state to anon</code> lets a bot bypass <code>get_archive_day()</code> and dump tables via REST to burn your 5 GB egress. <em>Fix:</em> Revoke direct table <code>SELECT</code>; keep RPCs.</li><li><strong>MED (<code>schema.sql:738</code>):</strong> <code>post_chat</code> skips per-user cooldown if <code>p_client_key</code> is <code>&lt; 8</code> chars/empty. <em>Fix:</em> Reject <code>&lt; 16</code> chars whenever <code>chat_user_cooldown_ms &gt; 0</code>.</li><li><strong>MED (<code>site_config</code>):</strong> Direct <code>SELECT</code> exposes unannounced future <code>guest_regions</code> in DevTools. <em>Fix:</em> Serve active-only config via <code>get_public_config()</code> RPC.</li><li><strong>LOW-MED (<code>schema.sql:266</code>):</strong> <code>_verify_admin</code> runs <code>crypt()</code> before validating 4-digit/24-digit format (CPU burn on junk strings). <em>Fix:</em> Check regex first.</li><li><strong>LOW (<code>index.html:1170</code>):</strong> <code>matchGuestRegion</code> checks overlapping Guest Regions in list order instead of <strong>City -&gt; State/Region -&gt; Country</strong>. <em>Fix:</em> Sort by specificity.</li><li><strong>LOW (<code>schema.sql:880</code>):</strong> Add hex color regex (<code>^#[0-9A-Fa-f]{6}$</code>) and 16 KB <code>footer_html</code> cap in <code>admin_save_config</code>.</li></ol>\n<div class=\"vocab-card\"><span class=\"vocab-tag\">VOCAB</span> <strong>Bcrypt + Salt</strong> — Slow, salted cryptographic password hash (<code>gen_salt(&#39;bf&#39;, 10)</code>) that makes offline GPU brute-forcing computationally infeasible.</div>\n<div class=\"vocab-card\"><span class=\"vocab-tag\">VOCAB</span> <strong>XSS (Cross-Site Scripting)</strong> — Untrusted input executing as live JS via <code>innerHTML</code>. Every player-facing string in <code>index.html</code> passes through <code>esc()</code>; only Admin-only <code>footer_html</code> intentionally renders raw HTML.</div>"},{"id":"v5-s5","vol":5,"num":5,"plainTitle":"How Polling & Caching Protect Your 5 GB Monthly Egress","title":"How Polling &amp; Caching Protect Your 5 GB Monthly Egress","html":"<figure class=\"meme-box\" title=\"Click for secret bonk SFX\"><pre class=\"meme-ascii\">                        __\n                     .-&#39;  &#39;-.\n                   .&#39;  &#39;USE  &#39;.\n                  / KUBERNETES \\\n                 /  + GRAPHQL + \\\n                /   MICROSERVICES\\\n               /       !!!!       \\\n    __________/                    \\__________\n    1 HTML file                    1 HTML file\n   + Postgres RPC                 + Postgres RPC\n    (IQ 55)          (IQ 100)       (IQ 145)</pre><figcaption><div class=\"meme-cap\">&quot;Left: 1 HTML file + Postgres RPC. Middle: &#39;Use Kubernetes + Redis + GraphQL!&#39; Right: 1 HTML file + Postgres RPC.&quot;</div><div class=\"meme-src\">Classic Midwit Bell Curve ASCII Riff (Original Text Art, CC0)</div></figcaption></figure>\n<p>Writes are cheap (1 move/30s, 1 chat/0.5s). <strong>Reads (polling)</strong> are what kill free servers during viral spikes:</p>\n<ul><li><strong>Countdown-Sleep Polling (<code>index.html:1562–1592</code>):</strong> During the 30s lock (<code>secsLeft &gt; 1</code>), browsers stop polling completely and sleep up to 15s at a time.</li><li><strong>Random Jitter (<code>1800ms–3000ms</code>):</strong> Spreads open-board polls so thousands of browsers do not slam Postgres on the exact same millisecond (anti-Thundering Herd).</li><li><strong>Hidden-Tab &amp; Tab-Switch Kill (<code>index.html:1935–1952</code>):</strong> Switching to <code>About</code>/<code>Map</code> or locking your phone drops Supabase polling to <strong>0 bytes</strong>.</li><li><strong>60-Byte Chat Delta (<code>schema.sql:376</code>):</strong> <code>get_chat_state(CHAT_SEQ)</code> returns <code>{changed: false}</code> (~60 bytes) when nobody posted instead of resending 20 messages.</li><li><strong>Why HTTP Polling Beats Supabase Realtime WebSockets Here:</strong> Supabase Free Tier caps Realtime at <strong>200 concurrent WebSocket connections</strong>, whereas stateless jittered polling handles thousands of simultaneous viewers!</li></ul>\n<div class=\"vocab-card\"><span class=\"vocab-tag\">VOCAB</span> <strong>Egress</strong> — Bandwidth transmitted out from Supabase to visitors&#39; browsers (5 GB/mo cap on Free Tier). The #1 quota to protect.</div>\n<div class=\"vocab-card\"><span class=\"vocab-tag\">VOCAB</span> <strong>Thundering Herd</strong> — Thousands of clients hitting the server on the exact same millisecond (e.g., when a 30s timer hits 0). Random jitter spreads the spike smoothly.</div>"},{"id":"v5-s6","vol":5,"num":6,"plainTitle":"Key Frontend Internals Inside index.html","title":"Key Frontend Internals Inside <code>index.html</code>","html":"<p>Six deliberate engineering details worth knowing before you tweak <code>index.html</code>:</p>\n<ol><li><strong>Zero-Jump 3×3 Board (<code>index.html:130–144</code>):</strong> <code>grid-template-columns</code> &amp; <code>grid-template-rows</code> both use <code>repeat(3, minmax(0, 1fr))</code> + <code>overflow: hidden</code> so long county names never resize squares.</li><li><strong>Server Clock Sync (<code>index.html:1104</code>, <code>1514</code>):</strong> <code>CLOCK_OFFSET = server_now - Date.now()</code> keeps countdowns accurate within ~15ms even if a player&#39;s Windows clock is wrong.</li><li><strong>Zero-Flicker Memoization (<code>index.html:1449</code>):</strong> <code>if (key !== DRAWN_KEY) paintBoard(...)</code> avoids rebuilding DOM squares 4x/sec during countdown ticks.</li><li><strong>Monochrome Black Emojis (<code>index.html:245</code>, <code>1129</code>, <code>1842</code>):</strong> <code>.slot-wrap</code> holds the parchment background + dashed border while inner <code>&lt;select&gt;</code> uses <code>background: transparent</code> + <code>filter: grayscale(1) contrast(1.85) brightness(0.32)</code>. <code>Intl.Segmenter({ granularity: &quot;grapheme&quot; })</code> prevents splitting multi-codepoint emojis (<code>⚔️</code>, <code>🗑️</code>).</li><li><strong>Real U.S. Census Ohio SVG (<code>index.html:1731–1812</code>):</strong> Built with <code>createElementNS(&quot;http://www.w3.org/2000/svg&quot;, ...)</code>, signed-area centroids for win numbers, <code>p.parentNode.appendChild(p)</code> to lift clicked borders cleanly above neighbors, zero black focus box (<code>.county-shape:focus{outline:none}</code>), and <code>#BA0C2F</code> reserved strictly for Triple Crown.</li><li><strong>Unbiased Guest Dropdown (<code>index.html:1319</code>):</strong> True Fisher-Yates shuffle gives all 88 counties equal 1-in-88 odds of appearing first.</li></ol>"},{"id":"v5-s7","vol":5,"num":7,"plainTitle":"Safe Updates, Additive Migrations & 5-Year Lifespan","title":"Safe Updates, Additive Migrations &amp; 5-Year Lifespan","html":"<figure class=\"meme-box\" title=\"Click for secret bonk SFX\"><pre class=\"meme-ascii\">                    /\\        /\\\n                   /  \\  /\\  /  \\\n                  /    \\/  \\/    \\   (70km inland:\n                 /                \\   no npm, no React)\n    (o_   (o_   (o_\n    //\\   //\\   //\\                     _o)\n    V_/_  V_/_  V_/_                    /\\\\\n    [the herd installing Next.js 19]   _\\_V  --&gt;</pre><figcaption><div class=\"meme-cap\">&quot;Walking away from 900 npm packages with one HTML file and Postgres.&quot;</div><div class=\"meme-src\">Nihilistic Penguin (#16 KYM Meme of 2026) — Text/ASCII Homage (CC0)</div></figcaption></figure>\n<ul><li><strong>Additive Migrations (Zero Downtime, Zero Wipe):</strong> Once live, NEVER re-run full <code>schema.sql</code>. Run tiny transactional patches (<code>BEGIN; ALTER TABLE ...; CREATE OR REPLACE FUNCTION ...; COMMIT;</code>). For breaking read changes like <strong>Finding #3</strong>, use <strong>Expand-and-Contract</strong>: add <code>get_public_config()</code> first -&gt; push new <code>index.html</code> -&gt; revoke direct <code>site_config</code> <code>SELECT</code> last!</li><li><strong>What Might Need Updates Over 2–5 Years:</strong></li><li><strong>HTML/CSS/JS + Postgres SQL:</strong> 10–20+ year lifespan (zero npm rot!).</li><li><strong><code>@supabase/supabase-js@2</code> CDN:</strong> Check yearly for v3 releases (we already beat the early-2027 legacy <code>anon</code> JWT deprecation by using <code>sb_publishable_</code>!).</li><li><strong>BigDataCloud / Open-Meteo / ISO CDN:</strong> Each external API lives in one ~10-line isolated function—easy to swap if a free API sunsets.</li><li><strong>88 County URLs:</strong> 2–3 Ohio counties change <code>.org</code> -&gt; <code>.gov</code> every few years (1-line edit in <code>OHIO_DATA</code>).</li><li><strong>Zero Vendor Lock-In ($5 VPS Exit):</strong> If Supabase ever disappeared, <code>pg_dump</code> exports your whole standard Postgres DB -&gt; import into vanilla Postgres 16 -&gt; run standalone <strong>PostgREST</strong> behind <strong>Caddy</strong> -&gt; change 1 line in <code>config.js</code>. Done!</li></ul>\n<div class=\"vocab-card\"><span class=\"vocab-tag\">VOCAB</span> <strong>Additive Migration</strong> — A small transactional SQL patch (<code>ALTER TABLE</code>, <code>CREATE OR REPLACE FUNCTION</code>) that upgrades a live database without dropping tables or losing rows.</div>\n<div class=\"vocab-card\"><span class=\"vocab-tag\">VOCAB</span> <strong>Expand-and-Contract</strong> — 3-step zero-downtime upgrade: add the new RPC first, deploy the updated frontend, then revoke the old access path once browsers migrate.</div>"},{"id":"v5-s8","vol":5,"num":8,"plainTitle":"DevTools Playbook & Your Regression-Proof Safety Harness","title":"DevTools Playbook &amp; Your Regression-Proof Safety Harness","html":"<ul><li><strong>30-Second Browser Debugging (<code>F12</code> in Brave):</strong></li><li><strong>Console:</strong> Any red error shows exact <code>index.html</code> line number.</li><li><strong>Network -&gt; Fetch/XHR:</strong> Click any <code>ttt_move</code> or <code>post_chat</code> call -&gt; <strong>Response</strong> shows Postgres&#39;s exact JSON (<code>{&quot;ok&quot;:false,&quot;reason&quot;:&quot;cooldown&quot;}</code>).</li><li><strong>Application -&gt; Local Storage:</strong> Clear <code>ttt2_config_v1</code> or <code>ttt2_guest_lock_*</code> anytime to reset browser test state.</li><li><strong>Verify Hardening in Postgres SQL Editor:</strong></li></ul>\n<pre class=\"code-block\" data-lang=\"sql\"><code>  select table_name, grantee, privilege_type\n  from information_schema.role_table_grants\n  where table_schema = &#39;public&#39; and grantee in (&#39;anon&#39;, &#39;authenticated&#39;)\n  order by table_name, privilege_type;</code></pre>\n<ul><li><strong>Your Local Regression Safety Harness (<code>PROJECT_SPEC.json</code> + <code>verify_all.mjs</code>):</strong></li><li>Run <code>node verify_all.mjs</code> inside your release folder after any edit! It automatically checks <strong>300+ invariants</strong>: canonical <code>tic-tac-ohio</code> / <code>tictacohio.com</code> naming, zero leaked secrets, JS syntax (<code>node --check</code>), all 88 counties &amp; URLs, 10 RLS tables, 14 RPCs, revoked <code>_verify_admin</code>, valid <code>schema.sql</code>/<code>index.html</code> line citations, and ZIP parity!</li></ul>"},{"id":"v5-s9","vol":5,"num":9,"plainTitle":"Compact Recall Check, Searchable Glossary & Media Receipts","title":"Compact Recall Check, Searchable Glossary &amp; Media Receipts","html":"<h4 class=\"sub-h4\">Quick Spaced-Repetition Recall Check (12 High-Yield Cards)</h4>\n<div class=\"recall-card\" data-card-id=\"c1\"><div class=\"recall-q\"><span class=\"recall-badge\">RECALL</span> Which file holds your Supabase URL and Publishable key so updating <code>index.html</code> never requires re-pasting keys?</div><div class=\"recall-actions\"><button type=\"button\" class=\"btn-sm rc-reveal\">Reveal Answer</button></div><div class=\"recall-a\" style=\"display:none\"><div class=\"recall-a-txt\"><code>config.js</code> (<code>globalThis.TTT_CONFIG</code>), read automatically by both <code>index.html</code> and <code>snapshot.mjs</code>.</div><div class=\"recall-rate\"><button type=\"button\" class=\"btn-sm rc-good\">Got It</button><button type=\"button\" class=\"btn-sm btn-accent rc-again\">Review Later</button><span class=\"rc-state\"></span></div></div></div>\n<div class=\"recall-card\" data-card-id=\"c2\"><div class=\"recall-q\"><span class=\"recall-badge\">RECALL</span> Does a player&#39;s exact GPS lat/lon ever get sent to Supabase?</div><div class=\"recall-actions\"><button type=\"button\" class=\"btn-sm rc-reveal\">Reveal Answer</button></div><div class=\"recall-a\" style=\"display:none\"><div class=\"recall-a-txt\">No. BigDataCloud runs inside the player&#39;s browser; only the 3-letter ODOT county code is sent to Postgres.</div><div class=\"recall-rate\"><button type=\"button\" class=\"btn-sm rc-good\">Got It</button><button type=\"button\" class=\"btn-sm btn-accent rc-again\">Review Later</button><span class=\"rc-state\"></span></div></div></div>\n<div class=\"recall-card\" data-card-id=\"c3\"><div class=\"recall-q\"><span class=\"recall-badge\">RECALL</span> Why should you keep <code>LOCAL_ADMIN_MANUAL/</code> out of <code>PUT_IN_GITHUB_REPO/</code>?</div><div class=\"recall-actions\"><button type=\"button\" class=\"btn-sm rc-reveal\">Reveal Answer</button></div><div class=\"recall-a\" style=\"display:none\"><div class=\"recall-a-txt\">So your private admin guide and local tools stay only on your PC, while <code>monsterinthecave/tictacohio</code> serves only the clean public game.</div><div class=\"recall-rate\"><button type=\"button\" class=\"btn-sm rc-good\">Got It</button><button type=\"button\" class=\"btn-sm btn-accent rc-again\">Review Later</button><span class=\"rc-state\"></span></div></div></div>\n<div class=\"recall-card\" data-card-id=\"c4\"><div class=\"recall-q\"><span class=\"recall-badge\">RECALL</span> What two words in <code>ttt_move</code> stop 500 simultaneous taps from overwriting the same square?</div><div class=\"recall-actions\"><button type=\"button\" class=\"btn-sm rc-reveal\">Reveal Answer</button></div><div class=\"recall-a\" style=\"display:none\"><div class=\"recall-a-txt\"><code>FOR UPDATE</code> (atomic row lock), paired with <code>expected_version</code> optimistic concurrency.</div><div class=\"recall-rate\"><button type=\"button\" class=\"btn-sm rc-good\">Got It</button><button type=\"button\" class=\"btn-sm btn-accent rc-again\">Review Later</button><span class=\"rc-state\"></span></div></div></div>\n<div class=\"recall-card\" data-card-id=\"c5\"><div class=\"recall-q\"><span class=\"recall-badge\">RECALL</span> Why don&#39;t Map win totals reset to 0 when you prune old archived games from <code>public.games</code>?</div><div class=\"recall-actions\"><button type=\"button\" class=\"btn-sm rc-reveal\">Reveal Answer</button></div><div class=\"recall-a\" style=\"display:none\"><div class=\"recall-a-txt\">Because <code>public.county_stats</code> stores all-time totals across 88 fixed rows separately from <code>public.games</code>.</div><div class=\"recall-rate\"><button type=\"button\" class=\"btn-sm rc-good\">Got It</button><button type=\"button\" class=\"btn-sm btn-accent rc-again\">Review Later</button><span class=\"rc-state\"></span></div></div></div>\n<div class=\"recall-card\" data-card-id=\"c6\"><div class=\"recall-q\"><span class=\"recall-badge\">RECALL</span> Why is <code>grant select on public.moves to anon</code> (Audit Finding #1) dangerous even though <code>anon</code> cannot write?</div><div class=\"recall-actions\"><button type=\"button\" class=\"btn-sm rc-reveal\">Reveal Answer</button></div><div class=\"recall-a\" style=\"display:none\"><div class=\"recall-a-txt\">A bot can bypass <code>get_archive_day()</code> and dump raw tables via REST in a loop to drain your 5 GB Supabase Free Tier monthly egress.</div><div class=\"recall-rate\"><button type=\"button\" class=\"btn-sm rc-good\">Got It</button><button type=\"button\" class=\"btn-sm btn-accent rc-again\">Review Later</button><span class=\"rc-state\"></span></div></div></div>\n<div class=\"recall-card\" data-card-id=\"c7\"><div class=\"recall-q\"><span class=\"recall-badge\">RECALL</span> What stops anyone from forging a 30-second Triple Crown archive emoji stamp?</div><div class=\"recall-actions\"><button type=\"button\" class=\"btn-sm rc-reveal\">Reveal Answer</button></div><div class=\"recall-a\" style=\"display:none\"><div class=\"recall-a-txt\">A 192-bit <code>gen_random_bytes(24)</code> token returned ONLY in the winning HTTP response, stored only as a SHA-256 hash in private <code>triple_crown_claims</code> with a 30s server deadline.</div><div class=\"recall-rate\"><button type=\"button\" class=\"btn-sm rc-good\">Got It</button><button type=\"button\" class=\"btn-sm btn-accent rc-again\">Review Later</button><span class=\"rc-state\"></span></div></div></div>\n<div class=\"recall-card\" data-card-id=\"c8\"><div class=\"recall-q\"><span class=\"recall-badge\">RECALL</span> Which Supabase Free Tier quota runs out first under viral load, and what are your 2 fastest Admin brakes?</div><div class=\"recall-actions\"><button type=\"button\" class=\"btn-sm rc-reveal\">Reveal Answer</button></div><div class=\"recall-a\" style=\"display:none\"><div class=\"recall-a-txt\"><strong>5 GB egress</strong> runs out first. Fastest brakes: pause/slow Chat, raise Move cooldown (longer countdown-sleep), or toggle Maintenance Mode.</div><div class=\"recall-rate\"><button type=\"button\" class=\"btn-sm rc-good\">Got It</button><button type=\"button\" class=\"btn-sm btn-accent rc-again\">Review Later</button><span class=\"rc-state\"></span></div></div></div>\n<div class=\"recall-card\" data-card-id=\"c9\"><div class=\"recall-q\"><span class=\"recall-badge\">RECALL</span> Why does <code>public.chat_state</code> store all 20 chat slots in one JSONB row instead of running <code>INSERT</code> + <code>DELETE</code>?</div><div class=\"recall-actions\"><button type=\"button\" class=\"btn-sm rc-reveal\">Reveal Answer</button></div><div class=\"recall-a\" style=\"display:none\"><div class=\"recall-a-txt\">Zero <code>DELETE</code>s avoids Postgres MVCC dead-tuple bloat and autovacuum churn on Nano compute; the entire chat fits in one 8 KB page forever.</div><div class=\"recall-rate\"><button type=\"button\" class=\"btn-sm rc-good\">Got It</button><button type=\"button\" class=\"btn-sm btn-accent rc-again\">Review Later</button><span class=\"rc-state\"></span></div></div></div>\n<div class=\"recall-card\" data-card-id=\"c10\"><div class=\"recall-q\"><span class=\"recall-badge\">RECALL</span> Why should you NEVER paste untrusted third-party <code>&lt;script&gt;</code> tags into Admin&#39;s <code>footer_html</code>?</div><div class=\"recall-actions\"><button type=\"button\" class=\"btn-sm rc-reveal\">Reveal Answer</button></div><div class=\"recall-a\" style=\"display:none\"><div class=\"recall-a-txt\">Because <code>footer_html</code> renders raw HTML on <code>tictacohio.com</code>, so an untrusted script can read page memory (XSS), including Admin RAM while unlocked.</div><div class=\"recall-rate\"><button type=\"button\" class=\"btn-sm rc-good\">Got It</button><button type=\"button\" class=\"btn-sm btn-accent rc-again\">Review Later</button><span class=\"rc-state\"></span></div></div></div>\n<div class=\"recall-card\" data-card-id=\"c11\"><div class=\"recall-q\"><span class=\"recall-badge\">RECALL</span> What sneaky Supabase Free Tier trap does <code>.github/workflows/snapshot.yml</code> running every 6 hours prevent?</div><div class=\"recall-actions\"><button type=\"button\" class=\"btn-sm rc-reveal\">Reveal Answer</button></div><div class=\"recall-a\" style=\"display:none\"><div class=\"recall-a-txt\">Supabase&#39;s <strong>7-day inactivity pause</strong>, keeping your database awake automatically.</div><div class=\"recall-rate\"><button type=\"button\" class=\"btn-sm rc-good\">Got It</button><button type=\"button\" class=\"btn-sm btn-accent rc-again\">Review Later</button><span class=\"rc-state\"></span></div></div></div>\n<div class=\"recall-card\" data-card-id=\"c12\"><div class=\"recall-q\"><span class=\"recall-badge\">RECALL</span> Why is <strong>Kokoro-82M</strong> the default voice engine in this local guide instead of Cloud AI or AOSP Android TTS?</div><div class=\"recall-actions\"><button type=\"button\" class=\"btn-sm rc-reveal\">Reveal Answer</button></div><div class=\"recall-a\" style=\"display:none\"><div class=\"recall-a-txt\">Kokoro-82M runs 100% locally in-browser via WebGPU/WASM with zero cloud limits, zero sign-in, and consistent neural voices even on AOSP devices where native TTS fails.</div><div class=\"recall-rate\"><button type=\"button\" class=\"btn-sm rc-good\">Got It</button><button type=\"button\" class=\"btn-sm btn-accent rc-again\">Review Later</button><span class=\"rc-state\"></span></div></div></div>\n<h4 class=\"sub-h4\">Searchable Core Glossary</h4>\n<div id=\"master-glossary-wrap\"><input id=\"glossary-search\" type=\"text\" placeholder=\"Filter 12+ vocab terms (e.g. RLS, egress, FOR UPDATE, MVCC, bcrypt, SVG)...\" style=\"width:100%;margin-bottom:10px\"><div id=\"master-glossary-root\"></div></div>\n<h4 class=\"sub-h4\">Verified Media &amp; Soundtrack Notes (Zero AI Art)</h4>\n<ul><li><strong>Images:</strong> Kilroy (<code>CC0 1.0</code>), Tux by Larry Ewing (<code>Attribution</code>), Dumpster Fire (<code>Public Domain</code>), 1833 Penny Magazine Tree Frog (<code>Public Domain</code>), plus original CC0 ASCII art (Wojak, Midwit, 2026 <code>#16</code> Nihilistic Penguin per KYM Dec 18, 2026 rankings).</li><li><strong>Tekken Tape Deck:</strong> 100% original YouTube IFrame cassette deck (Vol. 1 <em>Authentic Sky</em>, Vol. 2 <em>Poolside</em>, Vol. 3 <em>Bit Crusher</em>, Vol. 4 <em>Moonlit Wilderness</em>, Vol. 5 <em>Karma</em>, plus <em>Kitsch</em>, <em>Moonsiders 1st</em>, <em>Midnight Closet</em>, and Tekken 8 <em>Menu Medley</em>). Paste any YouTube video or <code>list=PL...</code> playlist URL (including your own <code>@stevestechtips</code> BGM playlist!) into <strong>Tapes / Custom YT</strong> anytime.</li></ul>"}]}],"vocab":[{"vol":5,"term":"RPC (Remote Procedure Call)","def":"Calling a named SQL function inside Postgres (`ttt_move`, `post_chat`) over HTTPS instead of letting browsers edit raw tables directly.","termHtml":"RPC (Remote Procedure Call)","defHtml":"Calling a named SQL function inside Postgres (<code>ttt_move</code>, <code>post_chat</code>) over HTTPS instead of letting browsers edit raw tables directly."},{"vol":5,"term":"PostgREST","def":"The layer inside Supabase that exposes your Postgres tables and RPC functions as a JSON HTTPS API (`/rest/v1/rpc/<name>`).","termHtml":"PostgREST","defHtml":"The layer inside Supabase that exposes your Postgres tables and RPC functions as a JSON HTTPS API (<code>/rest/v1/rpc/&lt;name&gt;</code>)."},{"vol":5,"term":"Atomic Row Lock (`FOR UPDATE`)","def":"Exclusive database lock on one row for a transaction's duration, guaranteeing strict first-come-first-served ordering under concurrency.","termHtml":"Atomic Row Lock (<code>FOR UPDATE</code>)","defHtml":"Exclusive database lock on one row for a transaction&#39;s duration, guaranteeing strict first-come-first-served ordering under concurrency."},{"vol":5,"term":"`security definer`","def":"Executes an RPC with the database owner's privileges strictly following the function's validation rules, so untrusted browsers never need raw table write access.","termHtml":"<code>security definer</code>","defHtml":"Executes an RPC with the database owner&#39;s privileges strictly following the function&#39;s validation rules, so untrusted browsers never need raw table write access."},{"vol":5,"term":"MVCC Dead Tuples","def":"In Postgres, `DELETE` leaves old invisible row versions until background autovacuum cleans them. Storing chat in a 1-row JSONB ring buffer avoids chat-row deletes completely.","termHtml":"MVCC Dead Tuples","defHtml":"In Postgres, <code>DELETE</code> leaves old invisible row versions until background autovacuum cleans them. Storing chat in a 1-row JSONB ring buffer avoids chat-row deletes completely."},{"vol":5,"term":"Row Level Security (RLS)","def":"Postgres table-level firewall (`ENABLE ROW LEVEL SECURITY`). With RLS ON and zero policies, private tables (`admin_auth`, `triple_crown_claims`, `chat_rate_limits`) return 0 rows / 403 publicly.","termHtml":"Row Level Security (RLS)","defHtml":"Postgres table-level firewall (<code>ENABLE ROW LEVEL SECURITY</code>). With RLS ON and zero policies, private tables (<code>admin_auth</code>, <code>triple_crown_claims</code>, <code>chat_rate_limits</code>) return 0 rows / 403 publicly."},{"vol":5,"term":"Bcrypt + Salt","def":"Slow, salted cryptographic password hash (`gen_salt('bf', 10)`) that makes offline GPU brute-forcing computationally infeasible.","termHtml":"Bcrypt + Salt","defHtml":"Slow, salted cryptographic password hash (<code>gen_salt(&#39;bf&#39;, 10)</code>) that makes offline GPU brute-forcing computationally infeasible."},{"vol":5,"term":"XSS (Cross-Site Scripting)","def":"Untrusted input executing as live JS via `innerHTML`. Every player-facing string in `index.html` passes through `esc()`; only Admin-only `footer_html` intentionally renders raw HTML.","termHtml":"XSS (Cross-Site Scripting)","defHtml":"Untrusted input executing as live JS via <code>innerHTML</code>. Every player-facing string in <code>index.html</code> passes through <code>esc()</code>; only Admin-only <code>footer_html</code> intentionally renders raw HTML."},{"vol":5,"term":"Egress","def":"Bandwidth transmitted out from Supabase to visitors' browsers (5 GB/mo cap on Free Tier). The #1 quota to protect.","termHtml":"Egress","defHtml":"Bandwidth transmitted out from Supabase to visitors&#39; browsers (5 GB/mo cap on Free Tier). The #1 quota to protect."},{"vol":5,"term":"Thundering Herd","def":"Thousands of clients hitting the server on the exact same millisecond (e.g., when a 30s timer hits 0). Random jitter spreads the spike smoothly.","termHtml":"Thundering Herd","defHtml":"Thousands of clients hitting the server on the exact same millisecond (e.g., when a 30s timer hits 0). Random jitter spreads the spike smoothly."},{"vol":5,"term":"Additive Migration","def":"A small transactional SQL patch (`ALTER TABLE`, `CREATE OR REPLACE FUNCTION`) that upgrades a live database without dropping tables or losing rows.","termHtml":"Additive Migration","defHtml":"A small transactional SQL patch (<code>ALTER TABLE</code>, <code>CREATE OR REPLACE FUNCTION</code>) that upgrades a live database without dropping tables or losing rows."},{"vol":5,"term":"Expand-and-Contract","def":"3-step zero-downtime upgrade: add the new RPC first, deploy the updated frontend, then revoke the old access path once browsers migrate.","termHtml":"Expand-and-Contract","defHtml":"3-step zero-downtime upgrade: add the new RPC first, deploy the updated frontend, then revoke the old access path once browsers migrate."}],"flashcards":[{"id":"c1","vol":5,"q":"Which file holds your Supabase URL and Publishable key so updating `index.html` never requires re-pasting keys?","a":"`config.js` (`globalThis.TTT_CONFIG`), read automatically by both `index.html` and `snapshot.mjs`.","qHtml":"Which file holds your Supabase URL and Publishable key so updating <code>index.html</code> never requires re-pasting keys?","aHtml":"<code>config.js</code> (<code>globalThis.TTT_CONFIG</code>), read automatically by both <code>index.html</code> and <code>snapshot.mjs</code>."},{"id":"c2","vol":5,"q":"Does a player's exact GPS lat/lon ever get sent to Supabase?","a":"No. BigDataCloud runs inside the player's browser; only the 3-letter ODOT county code is sent to Postgres.","qHtml":"Does a player&#39;s exact GPS lat/lon ever get sent to Supabase?","aHtml":"No. BigDataCloud runs inside the player&#39;s browser; only the 3-letter ODOT county code is sent to Postgres."},{"id":"c3","vol":5,"q":"Why should you keep `LOCAL_ADMIN_MANUAL/` out of `PUT_IN_GITHUB_REPO/`?","a":"So your private admin guide and local tools stay only on your PC, while `monsterinthecave/tictacohio` serves only the clean public game.","qHtml":"Why should you keep <code>LOCAL_ADMIN_MANUAL/</code> out of <code>PUT_IN_GITHUB_REPO/</code>?","aHtml":"So your private admin guide and local tools stay only on your PC, while <code>monsterinthecave/tictacohio</code> serves only the clean public game."},{"id":"c4","vol":5,"q":"What two words in `ttt_move` stop 500 simultaneous taps from overwriting the same square?","a":"`FOR UPDATE` (atomic row lock), paired with `expected_version` optimistic concurrency.","qHtml":"What two words in <code>ttt_move</code> stop 500 simultaneous taps from overwriting the same square?","aHtml":"<code>FOR UPDATE</code> (atomic row lock), paired with <code>expected_version</code> optimistic concurrency."},{"id":"c5","vol":5,"q":"Why don't Map win totals reset to 0 when you prune old archived games from `public.games`?","a":"Because `public.county_stats` stores all-time totals across 88 fixed rows separately from `public.games`.","qHtml":"Why don&#39;t Map win totals reset to 0 when you prune old archived games from <code>public.games</code>?","aHtml":"Because <code>public.county_stats</code> stores all-time totals across 88 fixed rows separately from <code>public.games</code>."},{"id":"c6","vol":5,"q":"Why is `grant select on public.moves to anon` (Audit Finding #1) dangerous even though `anon` cannot write?","a":"A bot can bypass `get_archive_day()` and dump raw tables via REST in a loop to drain your 5 GB Supabase Free Tier monthly egress.","qHtml":"Why is <code>grant select on public.moves to anon</code> (Audit Finding #1) dangerous even though <code>anon</code> cannot write?","aHtml":"A bot can bypass <code>get_archive_day()</code> and dump raw tables via REST in a loop to drain your 5 GB Supabase Free Tier monthly egress."},{"id":"c7","vol":5,"q":"What stops anyone from forging a 30-second Triple Crown archive emoji stamp?","a":"A 192-bit `gen_random_bytes(24)` token returned ONLY in the winning HTTP response, stored only as a SHA-256 hash in private `triple_crown_claims` with a 30s server deadline.","qHtml":"What stops anyone from forging a 30-second Triple Crown archive emoji stamp?","aHtml":"A 192-bit <code>gen_random_bytes(24)</code> token returned ONLY in the winning HTTP response, stored only as a SHA-256 hash in private <code>triple_crown_claims</code> with a 30s server deadline."},{"id":"c8","vol":5,"q":"Which Supabase Free Tier quota runs out first under viral load, and what are your 2 fastest Admin brakes?","a":"**5 GB egress** runs out first. Fastest brakes: pause/slow Chat, raise Move cooldown (longer countdown-sleep), or toggle Maintenance Mode.","qHtml":"Which Supabase Free Tier quota runs out first under viral load, and what are your 2 fastest Admin brakes?","aHtml":"<strong>5 GB egress</strong> runs out first. Fastest brakes: pause/slow Chat, raise Move cooldown (longer countdown-sleep), or toggle Maintenance Mode."},{"id":"c9","vol":5,"q":"Why does `public.chat_state` store all 20 chat slots in one JSONB row instead of running `INSERT` + `DELETE`?","a":"Zero `DELETE`s avoids Postgres MVCC dead-tuple bloat and autovacuum churn on Nano compute; the entire chat fits in one 8 KB page forever.","qHtml":"Why does <code>public.chat_state</code> store all 20 chat slots in one JSONB row instead of running <code>INSERT</code> + <code>DELETE</code>?","aHtml":"Zero <code>DELETE</code>s avoids Postgres MVCC dead-tuple bloat and autovacuum churn on Nano compute; the entire chat fits in one 8 KB page forever."},{"id":"c10","vol":5,"q":"Why should you NEVER paste untrusted third-party `<script>` tags into Admin's `footer_html`?","a":"Because `footer_html` renders raw HTML on `tictacohio.com`, so an untrusted script can read page memory (XSS), including Admin RAM while unlocked.","qHtml":"Why should you NEVER paste untrusted third-party <code>&lt;script&gt;</code> tags into Admin&#39;s <code>footer_html</code>?","aHtml":"Because <code>footer_html</code> renders raw HTML on <code>tictacohio.com</code>, so an untrusted script can read page memory (XSS), including Admin RAM while unlocked."},{"id":"c11","vol":5,"q":"What sneaky Supabase Free Tier trap does `.github/workflows/snapshot.yml` running every 6 hours prevent?","a":"Supabase's **7-day inactivity pause**, keeping your database awake automatically.","qHtml":"What sneaky Supabase Free Tier trap does <code>.github/workflows/snapshot.yml</code> running every 6 hours prevent?","aHtml":"Supabase&#39;s <strong>7-day inactivity pause</strong>, keeping your database awake automatically."},{"id":"c12","vol":5,"q":"Why is **Kokoro-82M** the default voice engine in this local guide instead of Cloud AI or AOSP Android TTS?","a":"Kokoro-82M runs 100% locally in-browser via WebGPU/WASM with zero cloud limits, zero sign-in, and consistent neural voices even on AOSP devices where native TTS fails.","qHtml":"Why is <strong>Kokoro-82M</strong> the default voice engine in this local guide instead of Cloud AI or AOSP Android TTS?","aHtml":"Kokoro-82M runs 100% locally in-browser via WebGPU/WASM with zero cloud limits, zero sign-in, and consistent neural voices even on AOSP devices where native TTS fails."}],"tracks":[{"tape":"TAPE 01","vol":1,"title":"Tekken 4 — Authentic Sky","id":"tahNNOoqiOM","fallbackId":"3m1a0zw5BGk","note":"Vol. 1 · User / Player Guide"},{"tape":"TAPE 02","vol":2,"title":"Tekken 5 — Poolside","id":"1ioEM6rmhvQ","fallbackId":"VkMyJPDLy6o","note":"Vol. 2 · Launch Tonight Checklist"},{"tape":"TAPE 03","vol":3,"title":"Tekken 4 — Bit Crusher","id":"7b8S4TDzSZc","fallbackId":"7b8S4TDzSZc","note":"Vol. 3 · Admin Operations Manual"},{"tape":"TAPE 04","vol":4,"title":"Tekken 5 — Moonlit Wilderness","id":"N_DS35w93y0","fallbackId":"n5M6Q0YErak","note":"Vol. 4 · Hardening Decision Menu"},{"tape":"TAPE 05","vol":5,"title":"Tekken 6 — Karma (Electric Fountain)","id":"ubNSqi0MH_U","fallbackId":"1ZCmQkKN5tc","note":"Vol. 5 · Dev, Security & Updates"},{"tape":"TAPE 06","vol":0,"title":"Tekken 4 — Kitsch (Beach Stage)","id":"380rSziMpxg","fallbackId":"lDggtBn0YAY","note":"Bonus Tape · Chill Loop"},{"tape":"TAPE 07","vol":0,"title":"Tekken 7 — Moonsiders 1st (Inf. Azure)","id":"_lvdmh0DcmA","fallbackId":"Y9zZBs3rubo","note":"Bonus Tape · Focus Mode"},{"tape":"TAPE 08","vol":0,"title":"Tekken 7 — Midnight Closet","id":"NI_1Ct7SFoo","fallbackId":"d-0l3jJD4Bg","note":"Bonus Tape · Late Night Admin"},{"tape":"TAPE 09","vol":0,"title":"Tekken 8 — Menu Music Medley","id":"d-0l3jJD4Bg","fallbackId":"d-0l3jJD4Bg","note":"Bonus Tape · Menu Lounge"}]};
+const SR_KEY      = "ttt_guide_sr_v3";
+const DEC_KEY     = "ttt_guide_dec_v3";
+const SFX_KEY     = "ttt_guide_sfx_v1";
+const BGM_URL_KEY = "ttt_guide_bgm_custom_v1";
+const TTS_KEY     = "ttt_guide_tts_v3";
+
+const $ = s => document.querySelector(s);
+const flatSlides = BOOK.volumes.flatMap(v => v.slides);
+let VIEW_MODE = "slide";
+let CUR_IDX = 0;
+let CUR_TRACK = "all";
+
+/* ============================ WEB AUDIO RETRO SFX ENGINE ============================ */
+let SFX_ON = localStorage.getItem(SFX_KEY) !== "off";
+let AUDIO_CTX = null;
+function getAudioCtx() {
+  if (!SFX_ON) return null;
+  if (!AUDIO_CTX) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    AUDIO_CTX = new Ctx();
+  }
+  if (AUDIO_CTX.state === "suspended") AUDIO_CTX.resume().catch(() => {});
+  return AUDIO_CTX;
+}
+function playTone(freq, dur, type = "square", gainVal = 0.06, delay = 0, slideTo = null) {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+  g.gain.setValueAtTime(gainVal, now);
+  g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+  osc.connect(g);
+  g.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + dur + 0.01);
+}
+function playSfx(kind) {
+  if (!SFX_ON) return;
+  try {
+    if (kind === "click") {
+      playTone(620, 0.028, "square", 0.045, 0, 260);
+    } else if (kind === "reveal") {
+      playTone(440, 0.055, "triangle", 0.06, 0, 680);
+    } else if (kind === "coin") {
+      playTone(987.77, 0.075, "square", 0.055, 0);
+      playTone(1318.51, 0.22, "square", 0.055, 0.075);
+    } else if (kind === "womp") {
+      playTone(280, 0.14, "sawtooth", 0.05, 0, 220);
+      playTone(205, 0.28, "sawtooth", 0.05, 0.14, 130);
+    } else if (kind === "bonk") {
+      playTone(340, 0.06, "triangle", 0.08, 0, 120);
+      playTone(190, 0.13, "sine", 0.08, 0.055, 420);
+    } else if (kind === "alarm") {
+      playTone(760, 0.09, "sawtooth", 0.05, 0);
+      playTone(540, 0.09, "sawtooth", 0.05, 0.10);
+      playTone(760, 0.11, "sawtooth", 0.05, 0.20);
+    } else if (kind === "fanfare") {
+      playTone(523.25, 0.08, "square", 0.055, 0.00);
+      playTone(659.25, 0.08, "square", 0.055, 0.08);
+      playTone(783.99, 0.08, "square", 0.055, 0.16);
+      playTone(1046.5, 0.28, "square", 0.060, 0.24);
+    }
+  } catch {}
+}
+function syncSfxBtn() {
+  const b = $("#sfx-toggle");
+  b.textContent = SFX_ON ? "SFX: ON" : "SFX: OFF";
+  b.classList.toggle("active", SFX_ON);
+}
+$("#sfx-toggle").onclick = () => {
+  SFX_ON = !SFX_ON;
+  try { localStorage.setItem(SFX_KEY, SFX_ON ? "on" : "off"); } catch {}
+  syncSfxBtn();
+  if (SFX_ON) playSfx("coin");
+};
+syncSfxBtn();
+
+/* ==================== ORIGINAL RETRO TEKKEN CASSETTE TAPE DECK ==================== */
+const TRACKS = BOOK.tracks;
+const REEL_FRAMES = ["[ (◎)===(◎) ]", "[ (◐)===(◑) ]", "[ (◉)===(◉) ]", "[ (◑)===(◐) ]"];
+let bgmIdx = 0;
+let bgmPlaying = false;
+let bgmMuted = false;
+let bgmLoop = false;
+let bgmShuffle = false;
+let bgmReelTimer = null;
+let bgmReelFrame = 0;
+let bgmCustom = null; // { kind: "video"|"playlist", id, label, url }
+let ytPlayer = null;
+let ytApiLoaded = false;
+let ytReady = false;
+let ytTriedFallback = false;
+
+function syncTapeReel() {
+  const el = $("#bgm-reel");
+  if (!el) return;
+  if (bgmPlaying) {
+    el.classList.add("spinning");
+    if (!bgmReelTimer) {
+      el.textContent = REEL_FRAMES[bgmReelFrame % REEL_FRAMES.length];
+      bgmReelTimer = setInterval(() => {
+        bgmReelFrame = (bgmReelFrame + 1) % REEL_FRAMES.length;
+        el.textContent = REEL_FRAMES[bgmReelFrame];
+      }, 340);
+    }
+  } else {
+    el.classList.remove("spinning");
+    if (bgmReelTimer) { clearInterval(bgmReelTimer); bgmReelTimer = null; }
+    el.textContent = "[ (○)===(○) ]";
+  }
+}
+
+function pickNextTapeIdx(step = 1) {
+  if (bgmShuffle && TRACKS.length > 1) {
+    let pick = bgmIdx;
+    while (pick === bgmIdx) pick = Math.floor(Math.random() * TRACKS.length);
+    return pick;
+  }
+  return (bgmIdx + step + TRACKS.length) % TRACKS.length;
+}
+
+function parseYoutubeUrl(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return null;
+  try {
+    const u = new URL(s.startsWith("http") ? s : "https://" + s);
+    const list = u.searchParams.get("list");
+    const v = u.searchParams.get("v");
+    if (list && /^[A-Za-z0-9_-]{10,}$/.test(list)) {
+      return { kind: "playlist", id: list, label: "Custom YouTube Playlist", url: s };
+    }
+    if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) {
+      return { kind: "video", id: v, label: "Custom YouTube Tape (" + v + ")", url: "https://www.youtube.com/watch?v=" + v };
+    }
+    const shortM = u.pathname.match(/^\/(?:shorts\/|embed\/)?([A-Za-z0-9_-]{11})$/);
+    if ((u.hostname.includes("youtu.be") || u.hostname.includes("youtube.com")) && shortM) {
+      return { kind: "video", id: shortM[1], label: "Custom YouTube Tape (" + shortM[1] + ")", url: "https://www.youtube.com/watch?v=" + shortM[1] };
+    }
+  } catch {}
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) {
+    return { kind: "video", id: s, label: "Custom YouTube Tape (" + s + ")", url: "https://www.youtube.com/watch?v=" + s };
+  }
+  return null;
+}
+
+function initBgmTrackDropdown() {
+  const sel = $("#bgm-track-sel");
+  sel.innerHTML = TRACKS.map((t, idx) =>
+    `<option value="${idx}">${t.tape} · ${t.title} (${t.note})</option>`
+  ).join("");
+  sel.value = String(bgmIdx);
+  sel.onchange = () => {
+    bgmCustom = null;
+    bgmIdx = Number(sel.value) || 0;
+    ytTriedFallback = false;
+    updateBgmReadout();
+    if (bgmPlaying) loadCurrentIntoYT(true);
+    playSfx("click");
+  };
+  const savedUrl = localStorage.getItem(BGM_URL_KEY);
+  if (savedUrl) {
+    $("#bgm-custom-url").value = savedUrl;
+    const parsed = parseYoutubeUrl(savedUrl);
+    if (parsed) bgmCustom = parsed;
+  }
+  updateBgmReadout();
+}
+
+function updateBgmReadout(statusText) {
+  const cur = TRACKS[bgmIdx];
+  const nxt = TRACKS[(bgmIdx + 1) % TRACKS.length];
+  if (bgmCustom) {
+    $("#bgm-now").textContent = (bgmPlaying ? "Playing: " : "Loaded: ") + bgmCustom.label;
+    $("#bgm-next-up").textContent = bgmLoop ? "Next: Looping tape" : (bgmCustom.kind === "playlist" ? "Next: Playlist Queue" : "Next: Tekken Tapes");
+    $("#bgm-yt-link").href = bgmCustom.url;
+  } else {
+    $("#bgm-now").textContent = `${cur.tape} · ${cur.title}`;
+    $("#bgm-next-up").textContent = bgmLoop
+      ? `Next: Looping ${cur.tape}`
+      : bgmShuffle
+        ? "Next: Random Tape (Shuffle)"
+        : `Next: ${nxt.tape} · ${nxt.title}`;
+    $("#bgm-yt-link").href = "https://www.youtube.com/watch?v=" + cur.id;
+    $("#bgm-track-sel").value = String(bgmIdx);
+  }
+  if (statusText) $("#bgm-status").textContent = statusText;
+  $("#bgm-play").textContent = bgmPlaying ? "⏸ PAUSE" : "▶ PLAY";
+  $("#bgm-mute").textContent = bgmMuted ? "🔇" : "🔊";
+  $("#bgm-loop").classList.toggle("active", bgmLoop);
+  $("#bgm-shuf").classList.toggle("active", bgmShuffle);
+  syncTapeReel();
+}
+
+function ensureYouTubeAPI(onReadyCb) {
+  if (ytReady && ytPlayer) { onReadyCb(); return; }
+  window.__ytPendingCb = onReadyCb;
+  if (ytApiLoaded) return;
+  ytApiLoaded = true;
+  updateBgmReadout("Loading YouTube IFrame API...");
+  window.onYouTubeIframeAPIReady = () => {
+    const startId = bgmCustom && bgmCustom.kind === "video" ? bgmCustom.id : TRACKS[bgmIdx].id;
+    ytPlayer = new YT.Player("yt-bgm-iframe", {
+      height: "200",
+      width: "200",
+      videoId: startId,
+      playerVars: {
+        autoplay: 0,
+        controls: 0,
+        rel: 0,
+        playsinline: 1,
+        origin: location.protocol.startsWith("http") ? location.origin : undefined
+      },
+      events: {
+        onReady: () => {
+          ytReady = true;
+          applyBgmVolume();
+          if (bgmMuted) ytPlayer.mute();
+          if (window.__ytPendingCb) { const fn = window.__ytPendingCb; window.__ytPendingCb = null; fn(); }
+        },
+        onStateChange: (ev) => {
+          if (ev.data === YT.PlayerState.PLAYING) {
+            bgmPlaying = true;
+            const vd = ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
+            if (bgmCustom && vd && vd.title) bgmCustom.label = vd.title;
+            updateBgmReadout("Tape spinning (YouTube audio)");
+          } else if (ev.data === YT.PlayerState.PAUSED) {
+            bgmPlaying = false;
+            updateBgmReadout("Paused");
+          } else if (ev.data === YT.PlayerState.ENDED) {
+            if (bgmLoop && (!bgmCustom || bgmCustom.kind !== "playlist")) {
+              ytPlayer.seekTo(0);
+              ytPlayer.playVideo();
+              return;
+            }
+            if (!bgmCustom || bgmCustom.kind !== "playlist") {
+              bgmCustom = null;
+              bgmIdx = pickNextTapeIdx(1);
+              ytTriedFallback = false;
+              loadCurrentIntoYT(true);
+            }
+          }
+        },
+        onError: () => {
+          const cur = TRACKS[bgmIdx];
+          if (!bgmCustom && !ytTriedFallback && cur.fallbackId && cur.fallbackId !== cur.id) {
+            ytTriedFallback = true;
+            updateBgmReadout("Switching to mirror OST tape...");
+            ytPlayer.loadVideoById(cur.fallbackId);
+            return;
+          }
+          bgmPlaying = false;
+          updateBgmReadout(location.protocol === "file:"
+            ? "YouTube blocks file:// embeds — double-click OPEN_LOCAL_GUIDE.bat or click ↗ YouTube!"
+            : "Tape embed restricted — hit FF ⏭ or click ↗ YouTube!");
+        }
+      }
+    });
+  };
+  const tag = document.createElement("script");
+  tag.src = "https://www.youtube.com/iframe_api";
+  tag.onerror = () => updateBgmReadout("Offline — YouTube tape deck unavailable (SFX & local voice still work!).");
+  document.head.appendChild(tag);
+}
+
+function loadCurrentIntoYT(autoplay) {
+  ensureYouTubeAPI(() => {
+    if (!ytPlayer) return;
+    ytTriedFallback = false;
+    if (bgmCustom && bgmCustom.kind === "playlist") {
+      ytPlayer.loadPlaylist({ list: bgmCustom.id, listType: "playlist", index: 0 });
+    } else {
+      const vid = bgmCustom ? bgmCustom.id : TRACKS[bgmIdx].id;
+      if (autoplay) ytPlayer.loadVideoById(vid);
+      else ytPlayer.cueVideoById(vid);
+    }
+    bgmPlaying = !!autoplay;
+    updateBgmReadout(autoplay ? "Spooling tape..." : "Ready");
+  });
+}
+
+function toggleBgmPlay() {
+  playSfx("click");
+  if (!ytReady) {
+    loadCurrentIntoYT(true);
+    return;
+  }
+  if (bgmPlaying) {
+    ytPlayer.pauseVideo();
+    bgmPlaying = false;
+    updateBgmReadout("Paused");
+  } else {
+    ytPlayer.playVideo();
+    bgmPlaying = true;
+    updateBgmReadout("Playing...");
+  }
+}
+
+$("#bgm-play").onclick = toggleBgmPlay;
+$("#bgm-prev").onclick = () => {
+  playSfx("click");
+  if (bgmCustom && bgmCustom.kind === "playlist" && ytReady) { ytPlayer.previousVideo(); return; }
+  bgmCustom = null;
+  bgmIdx = pickNextTapeIdx(-1);
+  updateBgmReadout();
+  if (bgmPlaying || ytReady) loadCurrentIntoYT(true);
+};
+$("#bgm-next").onclick = () => {
+  playSfx("click");
+  if (bgmCustom && bgmCustom.kind === "playlist" && ytReady) { ytPlayer.nextVideo(); return; }
+  bgmCustom = null;
+  bgmIdx = pickNextTapeIdx(1);
+  updateBgmReadout();
+  if (bgmPlaying || ytReady) loadCurrentIntoYT(true);
+};
+$("#bgm-loop").onclick = () => {
+  playSfx("click");
+  bgmLoop = !bgmLoop;
+  updateBgmReadout();
+};
+$("#bgm-shuf").onclick = () => {
+  playSfx("click");
+  bgmShuffle = !bgmShuffle;
+  updateBgmReadout();
+};
+$("#bgm-mute").onclick = () => {
+  playSfx("click");
+  bgmMuted = !bgmMuted;
+  if (ytReady && ytPlayer) { bgmMuted ? ytPlayer.mute() : ytPlayer.unMute(); }
+  updateBgmReadout();
+};
+const BGM_VOL_KEY = "ttt_guide_bgm_vol_v1";
+const savedBgmVol = localStorage.getItem(BGM_VOL_KEY);
+if (savedBgmVol !== null && !Number.isNaN(Number(savedBgmVol))) {
+  $("#bgm-vol").value = String(Math.max(0, Math.min(100, Number(savedBgmVol))));
+}
+let bgmDucked = false;
+function applyBgmVolume() {
+  const base = Number($("#bgm-vol").value);
+  const cleanBase = Number.isFinite(base) ? base : 40;
+  try { localStorage.setItem(BGM_VOL_KEY, String(cleanBase)); } catch {}
+  const eff = bgmDucked ? Math.max(8, Math.round(cleanBase * 0.55)) : cleanBase;
+  if (ytReady && ytPlayer && ytPlayer.setVolume) ytPlayer.setVolume(eff);
+}
+$("#bgm-vol").oninput = applyBgmVolume;
+$("#bgm-expand").onclick = () => {
+  playSfx("click");
+  const ex = $("#bgm-extra");
+  const open = ex.classList.toggle("open");
+  $("#bgm-expand").textContent = open ? "Hide Tapes ▴" : "Tapes / Custom YT ▾";
+};
+$("#bgm-custom-load").onclick = () => {
+  const raw = $("#bgm-custom-url").value.trim();
+  const parsed = parseYoutubeUrl(raw);
+  if (!parsed) {
+    playSfx("womp");
+    updateBgmReadout("Paste a valid YouTube video or list=PL... playlist URL!");
+    return;
+  }
+  bgmCustom = parsed;
+  try { localStorage.setItem(BGM_URL_KEY, raw); } catch {}
+  playSfx("coin");
+  loadCurrentIntoYT(true);
+};
+$("#bgm-custom-reset").onclick = () => {
+  playSfx("click");
+  bgmCustom = null;
+  $("#bgm-custom-url").value = "";
+  try { localStorage.removeItem(BGM_URL_KEY); } catch {}
+  const curVol = flatSlides[CUR_IDX].vol;
+  const tIdx = TRACKS.findIndex(t => t.vol === curVol);
+  if (tIdx >= 0) bgmIdx = tIdx;
+  updateBgmReadout("Reset to Tekken Tapes");
+  if (bgmPlaying) loadCurrentIntoYT(true);
+};
+
+function syncBgmToVolume(volNum) {
+  if (bgmCustom || !$("#bgm-auto-vol").checked) return;
+  const tIdx = TRACKS.findIndex(t => t.vol === volNum);
+  if (tIdx >= 0 && tIdx !== bgmIdx) {
+    bgmIdx = tIdx;
+    updateBgmReadout();
+    if (bgmPlaying) loadCurrentIntoYT(true);
+  }
+}
+
+/* ==================== PERSISTENT MULTI-ENGINE AI VOICE READER ==================== */
+const PUTER_VOICES = [
+  { id: "openai:nova",    label: "OpenAI Nova (Warm & Clear)" },
+  { id: "openai:alloy",   label: "OpenAI Alloy (Balanced)" },
+  { id: "openai:echo",    label: "OpenAI Echo (Crisp Male)" },
+  { id: "openai:onyx",    label: "OpenAI Onyx (Deep Narrator)" },
+  { id: "openai:shimmer", label: "OpenAI Shimmer (Bright)" },
+  { id: "openai:fable",   label: "OpenAI Fable (Expressive)" },
+  { id: "openai:ash",     label: "OpenAI Ash (Direct)" },
+  { id: "openai:coral",   label: "OpenAI Coral (Friendly)" },
+  { id: "openai:sage",    label: "OpenAI Sage (Calm)" },
+  { id: "openai:ballad",  label: "OpenAI Ballad (Storyteller)" },
+  { id: "openai:verse",   label: "OpenAI Verse (Dynamic)" },
+  { id: "polly:Matthew",  label: "AWS Polly Neural · Matthew (US Male)" },
+  { id: "polly:Joanna",   label: "AWS Polly Neural · Joanna (US Female)" },
+  { id: "polly:Stephen",  label: "AWS Polly Neural · Stephen (US Deep)" },
+  { id: "polly:Ruth",     label: "AWS Polly Neural · Ruth (US Natural)" },
+  { id: "polly:Brian",    label: "AWS Polly Neural · Brian (UK Male)" },
+  { id: "polly:Amy",      label: "AWS Polly Neural · Amy (UK Female)" }
+];
+const KOKORO_VOICES = [
+  { id: "af_heart",   label: "Kokoro Heart (US Female · Top Grade)" },
+  { id: "af_bella",   label: "Kokoro Bella (US Female)" },
+  { id: "af_sarah",   label: "Kokoro Sarah (US Female)" },
+  { id: "af_sky",     label: "Kokoro Sky (US Female)" },
+  { id: "am_fenrir",  label: "Kokoro Fenrir (US Male)" },
+  { id: "am_michael", label: "Kokoro Michael (US Male)" },
+  { id: "am_adam",    label: "Kokoro Adam (US Male)" },
+  { id: "am_puck",    label: "Kokoro Puck (US Male)" },
+  { id: "bf_emma",    label: "Kokoro Emma (UK Female)" },
+  { id: "bm_george",  label: "Kokoro George (UK Male)" }
+];
+
+const DEFAULT_TTS_CFG = {
+  engine: "kokoro",
+  vol: 0.90,
+  speed: 1.05,
+  voices: { kokoro: "af_heart", browser: "", puter: "openai:nova" },
+  autoNext: true,
+  duckBgm: false,
+  skipCode: true,
+  collapsed: true,
+  pinned: false
+};
+function loadTtsCfg() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TTS_KEY) || "null");
+    if (raw && typeof raw === "object") {
+      return {
+        ...DEFAULT_TTS_CFG,
+        ...raw,
+        voices: { ...DEFAULT_TTS_CFG.voices, ...(raw.voices || {}) }
+      };
+    }
+  } catch {}
+  return structuredClone(DEFAULT_TTS_CFG);
+}
+let TTS_CFG = loadTtsCfg();
+function saveTtsCfg() {
+  try { localStorage.setItem(TTS_KEY, JSON.stringify(TTS_CFG)); } catch {}
+}
+
+let ttsState = "idle"; // "idle" | "loading" | "playing" | "paused"
+let ttsRunId = 0;
+let ttsChunks = [];
+let ttsChunkIdx = 0;
+let ttsCurrentAudio = null;
+let ttsCurrentObjUrl = null;
+let ttsActiveEl = null;
+let ttsPrefetch = new Map(); // idx -> Promise<{ audio, objUrl }>
+let puterLoadPromise = null;
+let kokoroInstance = null;
+let kokoroLoadPromise = null;
+let browserVoices = [];
+
+function setTtsStatus(msg) {
+  $("#tts-status").textContent = msg;
+}
+function setTtsProgress(txt) {
+  $("#tts-progress").textContent = txt || "";
+}
+function setTtsDuck(on) {
+  bgmDucked = !!(on && TTS_CFG.duckBgm);
+  applyBgmVolume();
+}
+function clearTtsHighlight() {
+  if (ttsActiveEl) { ttsActiveEl.classList.remove("tts-reading"); ttsActiveEl = null; }
+}
+function highlightTtsEl(el) {
+  clearTtsHighlight();
+  if (!el) return;
+  ttsActiveEl = el;
+  el.classList.add("tts-reading");
+  const r = el.getBoundingClientRect();
+  if (r.top < 115 || r.bottom > window.innerHeight - 36) {
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+function syncTtsButtons() {
+  const playBtn = $("#tts-play");
+  const stopBtn = $("#tts-stop");
+  const badge = $("#tts-badge");
+  if (ttsState === "playing") {
+    playBtn.textContent = "⏸ Pause";
+    stopBtn.disabled = false;
+    badge.classList.add("speaking");
+  } else if (ttsState === "loading") {
+    playBtn.textContent = "⏳ Loading...";
+    stopBtn.disabled = false;
+    badge.classList.add("speaking");
+  } else if (ttsState === "paused") {
+    playBtn.textContent = "▶ Resume";
+    stopBtn.disabled = false;
+    badge.classList.remove("speaking");
+  } else {
+    playBtn.textContent = "▶ Read Page";
+    stopBtn.disabled = true;
+    badge.classList.remove("speaking");
+  }
+}
+
+function getBrowserVoicesSorted() {
+  if (!("speechSynthesis" in window)) return [];
+  const all = window.speechSynthesis.getVoices() || [];
+  return all.slice().sort((a, b) => {
+    const score = v => {
+      let sc = 0;
+      if (/^en/i.test(v.lang)) sc += 100;
+      if (/natural|neural|google|aria|guy|jenny|samantha|enhanced/i.test(v.name)) sc += 30;
+      if (v.default) sc += 10;
+      return sc;
+    };
+    return score(b) - score(a) || a.name.localeCompare(b.name);
+  });
+}
+
+function populateTtsVoiceDropdown() {
+  const sel = $("#tts-voice");
+  const eng = TTS_CFG.engine;
+  let items = [];
+  if (eng === "puter") {
+    items = PUTER_VOICES;
+  } else if (eng === "kokoro") {
+    items = KOKORO_VOICES;
+  } else {
+    browserVoices = getBrowserVoicesSorted();
+    items = browserVoices.length
+      ? browserVoices.map(v => ({ id: v.voiceURI || v.name, label: `${v.name} (${v.lang})` }))
+      : [{ id: "", label: "System Default Voice" }];
+  }
+  sel.innerHTML = items.map(v =>
+    `<option value="${v.id.replace(/"/g, "&quot;")}">${v.label.replace(/</g, "&lt;")}</option>`
+  ).join("");
+  const saved = TTS_CFG.voices[eng] || "";
+  if (items.some(v => v.id === saved)) sel.value = saved;
+  else if (items.length) { sel.value = items[0].id; TTS_CFG.voices[eng] = items[0].id; saveTtsCfg(); }
+}
+
+function cleanSpeechText(raw) {
+  return String(raw || "")
+    .replace(/\u2192|->|=>/g, " to ")
+    .replace(/\u2190|<-/g, " from ")
+    .replace(/\u2014|\u2013/g, ", ")
+    .replace(/<>/g, " not equal to ")
+    .replace(/>=/g, " at least ")
+    .replace(/<=/g, " at most ")
+    .replace(/\/\//g, ", ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function splitLongText(text, maxChars) {
+  const clean = cleanSpeechText(text);
+  if (!clean) return [];
+  if (clean.length <= maxChars) return [clean];
+  const sentences = clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [clean];
+  const out = [];
+  let buf = "";
+  for (const s of sentences) {
+    const piece = s.trim();
+    if (!piece) continue;
+    if ((buf + " " + piece).trim().length <= maxChars) {
+      buf = (buf + " " + piece).trim();
+    } else {
+      if (buf) out.push(buf);
+      if (piece.length <= maxChars) {
+        buf = piece;
+      } else {
+        // Split very long sentences on commas or spaces
+        const words = piece.split(" ");
+        let cur = "";
+        for (const w of words) {
+          if ((cur + " " + w).trim().length > maxChars && cur) { out.push(cur); cur = w; }
+          else cur = (cur + " " + w).trim();
+        }
+        buf = cur;
+      }
+    }
+  }
+  if (buf) out.push(buf);
+  return out;
+}
+
+function extractSlideChunks(slideEl) {
+  if (!slideEl) return [];
+  const maxChars = TTS_CFG.engine === "puter" ? 520 : TTS_CFG.engine === "kokoro" ? 240 : 260;
+  const chunks = [];
+  const push = (txt, el) => {
+    splitLongText(txt, maxChars).forEach(part => chunks.push({ text: part, el }));
+  };
+
+  const titleEl = slideEl.querySelector(".slide-title");
+  if (titleEl) push(titleEl.textContent, titleEl);
+
+  const body = slideEl.querySelector(".slide-body");
+  if (!body) return chunks;
+
+  for (const node of body.children) {
+    if (node.matches(".sfx-board, .yt-study, .dec-export-wrap, pre.ascii-diagram, .ui-mock, #master-flashcards-root, #master-glossary-wrap")) {
+      continue;
+    }
+    if (node.matches("pre.code-block")) {
+      if (!TTS_CFG.skipCode) push(node.textContent, node);
+      continue;
+    }
+    if (node.matches("figure.meme-box")) {
+      const cap = node.querySelector(".meme-cap");
+      if (cap) push(cap.textContent, node);
+      continue;
+    }
+    if (node.matches("details.code-deep")) {
+      const head = node.querySelector(".code-deep-head span");
+      if (head) push(head.textContent.replace(/^CODE WALKTHROUGH\s*\/\/\s*/i, "Code walkthrough: "), head);
+      node.querySelectorAll(".cd-row").forEach(row => {
+        const ln = row.querySelector(".cd-ln")?.textContent?.replace(/^L/i, "Lines ") || "";
+        const code = row.querySelector(".cd-code")?.textContent || "";
+        const exp = row.querySelector(".cd-exp")?.textContent || "";
+        const txt = TTS_CFG.skipCode ? `${ln}. ${exp}` : `${ln}. ${code}. ${exp}`;
+        push(txt, row);
+      });
+      continue;
+    }
+    if (node.matches(".recall-card")) {
+      const q = node.querySelector(".recall-q");
+      if (q) push("Recall question: " + q.textContent.replace(/^RECALL\s*/i, ""), q);
+      const ansWrap = node.querySelector(".recall-a");
+      if (ansWrap && ansWrap.style.display !== "none") {
+        const aTxt = ansWrap.querySelector(".recall-a-txt");
+        if (aTxt) push("Answer: " + aTxt.textContent, aTxt);
+      }
+      continue;
+    }
+    if (node.matches(".lab-card")) {
+      const h = node.querySelector(".lab-head");
+      const p = node.querySelector(".lab-prompt");
+      if (h) push(h.textContent.replace(/^PROBLEM SET\s*/i, "Problem set: "), h);
+      if (p) push(p.textContent, p);
+      const sol = node.querySelector(".lab-sol");
+      if (sol && sol.style.display !== "none") push("Worked solution: " + sol.textContent, sol);
+      continue;
+    }
+    if (node.matches(".tbl-wrap")) {
+      const headers = [...node.querySelectorAll("thead th")].map(th => th.textContent.trim());
+      node.querySelectorAll("tbody tr").forEach(tr => {
+        const cells = [...tr.querySelectorAll("td")].map((td, idx) =>
+          (headers[idx] ? headers[idx] + ": " : "") + td.textContent.trim()
+        );
+        push(cells.join(". "), tr);
+      });
+      continue;
+    }
+    if (node.matches("ul, ol")) {
+      node.querySelectorAll("li").forEach(li => push(li.textContent, li));
+      continue;
+    }
+    if (node.matches(".decision-item")) {
+      const title = node.querySelector("strong")?.textContent || "";
+      const desc = node.querySelector(".dec-desc")?.textContent || "";
+      push(`${title}. ${desc}`, node);
+      continue;
+    }
+    // Paragraphs, callouts, callbacks, vocab cards, blockquotes, h4
+    push(node.textContent, node);
+  }
+  return chunks;
+}
+
+function clearTtsAudioHandles() {
+  if (ttsCurrentAudio) {
+    try { ttsCurrentAudio.onended = null; ttsCurrentAudio.onerror = null; ttsCurrentAudio.pause(); } catch {}
+    ttsCurrentAudio = null;
+  }
+  if (ttsCurrentObjUrl) {
+    try { URL.revokeObjectURL(ttsCurrentObjUrl); } catch {}
+    ttsCurrentObjUrl = null;
+  }
+  if ("speechSynthesis" in window) {
+    try { window.speechSynthesis.cancel(); } catch {}
+  }
+  ttsPrefetch.forEach(p => p.then(res => { if (res && res.objUrl) try { URL.revokeObjectURL(res.objUrl); } catch {} }).catch(() => {}));
+  ttsPrefetch.clear();
+}
+
+function stopTts(silentStatus = false) {
+  ttsRunId++;
+  clearTtsAudioHandles();
+  clearTtsHighlight();
+  setTtsDuck(false);
+  ttsState = "idle";
+  ttsChunks = [];
+  ttsChunkIdx = 0;
+  syncTtsButtons();
+  setTtsProgress("");
+  if (!silentStatus) setTtsStatus("Stopped · Settings saved");
+}
+
+function ensurePuterSdk() {
+  if (window.puter && window.puter.ai && window.puter.ai.txt2speech) return Promise.resolve(window.puter);
+  if (puterLoadPromise) return puterLoadPromise;
+  puterLoadPromise = new Promise((resolve, reject) => {
+    setTtsStatus("Loading Puter.js free Cloud AI SDK...");
+    const sc = document.createElement("script");
+    sc.src = "https://js.puter.com/v2/";
+    sc.onload = () => {
+      if (window.puter && window.puter.ai && window.puter.ai.txt2speech) resolve(window.puter);
+      else reject(new Error("Puter.js loaded without txt2speech"));
+    };
+    sc.onerror = () => reject(new Error("Could not reach js.puter.com"));
+    document.head.appendChild(sc);
+  }).catch(err => { puterLoadPromise = null; throw err; });
+  return puterLoadPromise;
+}
+
+async function ensureKokoro() {
+  if (kokoroInstance) return kokoroInstance;
+  if (kokoroLoadPromise) return kokoroLoadPromise;
+  kokoroLoadPromise = (async () => {
+    setTtsStatus("Loading Kokoro-82M neural engine (first time caches ~86 MB in browser)...");
+    const mod = await import("https://cdn.jsdelivr.net/npm/kokoro-js/+esm");
+    const hasGpu = !!(navigator.gpu);
+    const device = hasGpu ? "webgpu" : "wasm";
+    const dtype = hasGpu ? "fp32" : "q8";
+    kokoroInstance = await mod.KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {
+      dtype,
+      device,
+      progress_callback: p => {
+        if (p && typeof p.progress === "number") {
+          setTtsStatus(`Caching Kokoro-82M (${device}): ${Math.round(p.progress)}%`);
+        }
+      }
+    });
+    return kokoroInstance;
+  })().catch(err => { kokoroLoadPromise = null; throw err; });
+  return kokoroLoadPromise;
+}
+
+async function synthChunkAudio(chunkText, engine, voiceId) {
+  if (engine === "puter") {
+    const puter = await ensurePuterSdk();
+    const parts = (voiceId || "openai:nova").split(":");
+    const prov = parts[0] === "polly" ? "aws-polly" : "openai";
+    const vName = parts[1] || (prov === "openai" ? "nova" : "Matthew");
+    const opts = prov === "openai"
+      ? { provider: "openai", model: "gpt-4o-mini-tts", voice: vName }
+      : { provider: "aws-polly", engine: "neural", voice: vName, language: "en-US" };
+    const audio = await puter.ai.txt2speech(chunkText, opts);
+    return { audio, objUrl: null };
+  }
+  if (engine === "kokoro") {
+    const tts = await ensureKokoro();
+    const raw = await tts.generate(chunkText, { voice: voiceId || "af_heart", speed: 1.0 });
+    const blob = await raw.toBlob();
+    const objUrl = URL.createObjectURL(blob);
+    const audio = new Audio(objUrl);
+    return { audio, objUrl };
+  }
+  return null;
+}
+
+function getOrPrefetchChunk(idx, runId) {
+  if (idx >= ttsChunks.length) return null;
+  if (ttsPrefetch.has(idx)) return ttsPrefetch.get(idx);
+  const eng = TTS_CFG.engine;
+  const vId = TTS_CFG.voices[eng];
+  const p = synthChunkAudio(ttsChunks[idx].text, eng, vId).then(res => {
+    if (runId !== ttsRunId) {
+      if (res && res.objUrl) try { URL.revokeObjectURL(res.objUrl); } catch {}
+      return null;
+    }
+    return res;
+  });
+  ttsPrefetch.set(idx, p);
+  return p;
+}
+
+async function finishSlideReading(runId) {
+  if (runId !== ttsRunId) return;
+  clearTtsHighlight();
+  setTtsDuck(false);
+  if (TTS_CFG.autoNext && VIEW_MODE === "slide" && CUR_IDX < flatSlides.length - 1) {
+    setTtsStatus("Advancing to next slide...");
+    goToSlide(CUR_IDX + 1, true, true);
+    setTimeout(() => {
+      if (runId === ttsRunId) startReadingSlide($("#stage .slide-card"));
+    }, 260);
+    return;
+  }
+  ttsState = "idle";
+  syncTtsButtons();
+  setTtsProgress("");
+  setTtsStatus("Finished slide.");
+}
+
+async function playTtsChunk(idx, runId) {
+  if (runId !== ttsRunId) return;
+  if (idx >= ttsChunks.length) { finishSlideReading(runId); return; }
+
+  ttsChunkIdx = idx;
+  const chunk = ttsChunks[idx];
+  highlightTtsEl(chunk.el);
+  setTtsProgress(`Chunk ${idx + 1}/${ttsChunks.length}`);
+
+  if (TTS_CFG.engine === "browser") {
+    if (!("speechSynthesis" in window)) {
+      setTtsStatus("Browser Web Speech unavailable here — try Cloud AI or Kokoro!");
+      stopTts(true);
+      return;
+    }
+    try { window.speechSynthesis.cancel(); } catch {}
+    const u = new SpeechSynthesisUtterance(chunk.text);
+    u.volume = TTS_CFG.vol;
+    u.rate = TTS_CFG.speed;
+    const targetVoice = getBrowserVoicesSorted().find(v => (v.voiceURI || v.name) === TTS_CFG.voices.browser);
+    if (targetVoice) u.voice = targetVoice;
+    u.onstart = () => {
+      if (runId !== ttsRunId) return;
+      ttsState = "playing";
+      setTtsDuck(true);
+      syncTtsButtons();
+      setTtsStatus("Reading via Browser Native...");
+    };
+    u.onend = () => {
+      if (runId !== ttsRunId || ttsState === "paused") return;
+      playTtsChunk(idx + 1, runId);
+    };
+    u.onerror = (ev) => {
+      if (runId !== ttsRunId || ev.error === "canceled" || ev.error === "interrupted") return;
+      setTtsStatus("Browser speech error: " + (ev.error || "unknown"));
+      stopTts(true);
+    };
+    ttsState = "playing";
+    setTtsDuck(true);
+    syncTtsButtons();
+    setTtsStatus("Reading via Browser Native...");
+    window.speechSynthesis.speak(u);
+    return;
+  }
+
+  // Cloud AI (Puter.js) or Local Neural AI (Kokoro-82M) with 1-chunk lookahead prefetch!
+  ttsState = "loading";
+  syncTtsButtons();
+  setTtsStatus(TTS_CFG.engine === "puter" ? "Streaming Cloud AI voice..." : "Synthesizing Kokoro-82M neural voice...");
+
+  try {
+    const res = await getOrPrefetchChunk(idx, runId);
+    ttsPrefetch.delete(idx);
+    if (runId !== ttsRunId || !res || !res.audio) return;
+
+    // Immediately kick off lookahead prefetch for next chunk while this one plays!
+    if (idx + 1 < ttsChunks.length) {
+      getOrPrefetchChunk(idx + 1, runId).catch(() => {});
+    }
+
+    if (ttsCurrentObjUrl) { try { URL.revokeObjectURL(ttsCurrentObjUrl); } catch {} }
+    ttsCurrentAudio = res.audio;
+    ttsCurrentObjUrl = res.objUrl;
+    ttsCurrentAudio.volume = TTS_CFG.vol;
+    ttsCurrentAudio.playbackRate = TTS_CFG.speed;
+    ttsCurrentAudio.onended = () => {
+      if (runId !== ttsRunId) return;
+      playTtsChunk(idx + 1, runId);
+    };
+    ttsCurrentAudio.onerror = () => {
+      if (runId !== ttsRunId) return;
+      setTtsStatus("Audio playback failed — try Browser Native or Kokoro.");
+      stopTts(true);
+    };
+
+    await ttsCurrentAudio.play();
+    if (runId !== ttsRunId) { try { ttsCurrentAudio.pause(); } catch {} return; }
+    ttsState = "playing";
+    setTtsDuck(true);
+    syncTtsButtons();
+    setTtsStatus(TTS_CFG.engine === "puter" ? "Reading via Cloud AI (Puter.js)" : "Reading via Kokoro-82M Neural AI");
+  } catch (err) {
+    if (runId !== ttsRunId) return;
+    const msg = (err && err.message) ? err.message : String(err || "Service unavailable");
+    setTtsStatus(`${TTS_CFG.engine === "puter" ? "Cloud AI" : "Kokoro"} unavailable (${msg.slice(0, 60)}) — switch Service to Browser Native or Kokoro!`);
+    ttsState = "idle";
+    setTtsDuck(false);
+    syncTtsButtons();
+    playSfx("womp");
+  }
+}
+
+function startReadingSlide(slideEl, startIdx = 0) {
+  const target = slideEl || $("#stage .slide-card");
+  if (!target) return;
+  ttsRunId++;
+  const runId = ttsRunId;
+  clearTtsAudioHandles();
+  ttsChunks = extractSlideChunks(target);
+  if (!ttsChunks.length) {
+    setTtsStatus("Nothing readable on this slide.");
+    return;
+  }
+  const safeIdx = Math.max(0, Math.min(ttsChunks.length - 1, startIdx));
+  playTtsChunk(safeIdx, runId);
+}
+
+function jumpReadToElement(el) {
+  if (!el) return;
+  const slideEl = el.closest(".slide-card");
+  if (!slideEl) return;
+  const chunks = extractSlideChunks(slideEl);
+  if (!chunks.length) return;
+  let idx = chunks.findIndex(c => c.el === el || (c.el && c.el.contains(el)) || (el.contains && el.contains(c.el)));
+  if (idx < 0) idx = 0;
+  ttsRunId++;
+  const runId = ttsRunId;
+  clearTtsAudioHandles();
+  ttsChunks = chunks;
+  playTtsChunk(idx, runId);
+}
+
+function wireClickToJump() {
+  const sel = [
+    ".slide-title",
+    ".slide-body > p",
+    ".slide-body > h4",
+    ".slide-body > blockquote",
+    ".slide-body > .callout-box",
+    ".slide-body > .callback-box",
+    ".slide-body > .vocab-card",
+    ".slide-body li",
+    ".slide-body .cd-row",
+    ".slide-body .tbl-wrap tbody tr",
+    ".slide-body .recall-q",
+    ".slide-body .recall-a-txt",
+    ".slide-body .lab-head",
+    ".slide-body .lab-prompt",
+    ".slide-body .lab-sol",
+    ".slide-body figure.meme-box figcaption"
+  ].join(", ");
+  document.querySelectorAll(sel).forEach(el => {
+    el.classList.add("tts-jumpable");
+    el.title = "Click to read aloud from here";
+    el.addEventListener("click", (e) => {
+      if (e.target.closest("a, button, input, select, textarea, summary, label")) return;
+      const pickedText = window.getSelection ? window.getSelection().toString().trim() : "";
+      if (pickedText.length > 0) return;
+      e.stopPropagation();
+      playSfx("click");
+      jumpReadToElement(el);
+    });
+  });
+}
+
+function toggleTtsPlayPause() {
+  playSfx("click");
+  if (ttsState === "playing") {
+    ttsState = "paused";
+    setTtsDuck(false);
+    if (TTS_CFG.engine === "browser" && "speechSynthesis" in window) {
+      try { window.speechSynthesis.pause(); } catch {}
+    } else if (ttsCurrentAudio) {
+      try { ttsCurrentAudio.pause(); } catch {}
+    }
+    syncTtsButtons();
+    setTtsStatus("Paused");
+    return;
+  }
+  if (ttsState === "paused") {
+    ttsState = "playing";
+    setTtsDuck(true);
+    if (TTS_CFG.engine === "browser" && "speechSynthesis" in window) {
+      try { window.speechSynthesis.resume(); } catch {}
+    } else if (ttsCurrentAudio) {
+      ttsCurrentAudio.volume = TTS_CFG.vol;
+      ttsCurrentAudio.playbackRate = TTS_CFG.speed;
+      ttsCurrentAudio.play().catch(() => {});
+    }
+    syncTtsButtons();
+    setTtsStatus("Resumed");
+    return;
+  }
+  if (ttsState === "loading") { stopTts(); return; }
+  startReadingSlide($("#stage .slide-card"));
+}
+
+function initTtsDeck() {
+  $("#tts-engine").value = TTS_CFG.engine;
+  $("#tts-vol").value = String(Math.round(TTS_CFG.vol * 100));
+  $("#tts-vol-val").textContent = Math.round(TTS_CFG.vol * 100) + "%";
+  $("#tts-speed").value = String(TTS_CFG.speed);
+  $("#tts-speed-val").textContent = TTS_CFG.speed.toFixed(2) + "x";
+  $("#tts-autonext").checked = !!TTS_CFG.autoNext;
+  $("#tts-duck").checked = !!TTS_CFG.duckBgm;
+  $("#tts-skipcode").checked = !!TTS_CFG.skipCode;
+
+  const syncDeckLayout = () => {
+    const collapsed = TTS_CFG.collapsed !== false;
+    const pinned = !!TTS_CFG.pinned;
+    $("#tts-deck").classList.toggle("collapsed", collapsed);
+    $("#tts-deck").classList.toggle("pinned", pinned);
+    $("#tts-fold").textContent = collapsed ? "Vol / Speed / Voice ▾" : "Vol / Speed / Voice ▴";
+    $("#tts-pin").textContent = pinned ? "Pin: ON" : "Pin: OFF";
+    $("#tts-pin").classList.toggle("active", pinned);
+  };
+  syncDeckLayout();
+
+  populateTtsVoiceDropdown();
+  if ("speechSynthesis" in window && window.speechSynthesis.onvoiceschanged !== undefined) {
+    window.speechSynthesis.onvoiceschanged = () => { if (TTS_CFG.engine === "browser") populateTtsVoiceDropdown(); };
+  }
+
+  $("#tts-play").onclick = toggleTtsPlayPause;
+  $("#tts-stop").onclick = () => { playSfx("click"); stopTts(); };
+  $("#tts-pin").onclick = () => {
+    playSfx("click");
+    TTS_CFG.pinned = !TTS_CFG.pinned;
+    if (TTS_CFG.pinned) TTS_CFG.collapsed = true;
+    saveTtsCfg();
+    syncDeckLayout();
+  };
+  $("#tts-fold").onclick = () => {
+    playSfx("click");
+    TTS_CFG.collapsed = !$("#tts-deck").classList.contains("collapsed");
+    saveTtsCfg();
+    syncDeckLayout();
+  };
+  $("#tts-engine").onchange = () => {
+    playSfx("click");
+    const wasReading = (ttsState === "playing" || ttsState === "loading");
+    const resumeIdx = ttsChunkIdx;
+    const savedChunks = ttsChunks.slice();
+    TTS_CFG.engine = $("#tts-engine").value;
+    saveTtsCfg();
+    populateTtsVoiceDropdown();
+    if (wasReading && savedChunks.length) {
+      ttsRunId++;
+      const runId = ttsRunId;
+      clearTtsAudioHandles();
+      ttsChunks = savedChunks;
+      playTtsChunk(resumeIdx, runId);
+    } else {
+      setTtsStatus("Switched service · Saved");
+    }
+  };
+  $("#tts-voice").onchange = () => {
+    playSfx("click");
+    TTS_CFG.voices[TTS_CFG.engine] = $("#tts-voice").value;
+    saveTtsCfg();
+    if (ttsState === "playing" || ttsState === "loading") {
+      // Clear lookahead cache & smoothly re-read current chunk in new voice!
+      const resumeIdx = ttsChunkIdx;
+      const savedChunks = ttsChunks.slice();
+      ttsRunId++;
+      const runId = ttsRunId;
+      clearTtsAudioHandles();
+      ttsChunks = savedChunks;
+      playTtsChunk(resumeIdx, runId);
+    } else {
+      setTtsStatus("Voice saved");
+    }
+  };
+  $("#tts-vol").oninput = () => {
+    const pct = Number($("#tts-vol").value);
+    TTS_CFG.vol = Math.max(0, Math.min(1, pct / 100));
+    $("#tts-vol-val").textContent = pct + "%";
+    saveTtsCfg();
+    if (ttsCurrentAudio) ttsCurrentAudio.volume = TTS_CFG.vol;
+  };
+  $("#tts-speed").oninput = () => {
+    const sp = Number($("#tts-speed").value);
+    TTS_CFG.speed = Math.max(0.6, Math.min(2.2, sp));
+    $("#tts-speed-val").textContent = TTS_CFG.speed.toFixed(2) + "x";
+    saveTtsCfg();
+    if (ttsCurrentAudio) ttsCurrentAudio.playbackRate = TTS_CFG.speed;
+  };
+  $("#tts-speed").onchange = () => {
+    // Browser Web Speech doesn't mutate rate mid-utterance, so smoothly restart current sentence at new speed!
+    if (TTS_CFG.engine === "browser" && ttsState === "playing" && ttsChunks.length) {
+      const resumeIdx = ttsChunkIdx;
+      const savedChunks = ttsChunks.slice();
+      ttsRunId++;
+      const runId = ttsRunId;
+      clearTtsAudioHandles();
+      ttsChunks = savedChunks;
+      playTtsChunk(resumeIdx, runId);
+    }
+  };
+  $("#tts-autonext").onchange = () => { TTS_CFG.autoNext = $("#tts-autonext").checked; saveTtsCfg(); };
+  $("#tts-duck").onchange = () => { TTS_CFG.duckBgm = $("#tts-duck").checked; saveTtsCfg(); setTtsDuck(ttsState === "playing"); };
+  $("#tts-skipcode").onchange = () => { TTS_CFG.skipCode = $("#tts-skipcode").checked; saveTtsCfg(); };
+  syncTtsButtons();
+}
+
+/* ============================ SPACED REPETITION & DECISIONS ============================ */
+function getSR() { try { return JSON.parse(localStorage.getItem(SR_KEY) || "{}"); } catch { return {}; } }
+function setSR(obj) { try { localStorage.setItem(SR_KEY, JSON.stringify(obj)); } catch {} updateSrPill(); }
+function updateSrPill() {
+  const sr = getSR();
+  const total = BOOK.flashcards.length;
+  const mastered = Object.values(sr).filter(v => v === "good").length;
+  const review = Object.values(sr).filter(v => v === "again").length;
+  $("#sr-pill").textContent = `Recall: ${mastered}/${total}${review ? " · " + review + " review" : ""}`;
+}
+
+function getDecs() { try { return JSON.parse(localStorage.getItem(DEC_KEY) || "null"); } catch { return null; } }
+function saveDecs() {
+  const map = getDecs() || {};
+  document.querySelectorAll(".decision-item").forEach(el => {
+    map[el.dataset.decId] = el.querySelector("input").checked;
+  });
+  try { localStorage.setItem(DEC_KEY, JSON.stringify(map)); } catch {}
+}
+
+function trackShortTag(tr) {
+  return tr === "user" ? "USER" : tr === "admin" ? "ADMIN" : tr === "dev" ? "DEV" : "";
+}
+
+function initTrackBar() {
+  document.querySelectorAll("#track-bar .track-btn").forEach(btn => {
+    btn.onclick = () => {
+      playSfx("click");
+      CUR_TRACK = btn.dataset.track || "all";
+      const curVolObj = BOOK.volumes.find(v => v.vol === flatSlides[CUR_IDX].vol);
+      if (CUR_TRACK !== "all" && (!curVolObj || curVolObj.track !== CUR_TRACK)) {
+        const firstVol = BOOK.volumes.find(v => v.track === CUR_TRACK);
+        if (firstVol) {
+          const firstIdx = flatSlides.findIndex(s => s.vol === firstVol.vol);
+          if (firstIdx >= 0) { goToSlide(firstIdx, true); return; }
+        }
+      }
+      renderVolNav();
+    };
+  });
+}
+
+function renderVolNav() {
+  const curVol = flatSlides[CUR_IDX].vol;
+  const curVolObj = BOOK.volumes.find(v => v.vol === curVol);
+  if (CUR_TRACK !== "all" && curVolObj && curVolObj.track !== CUR_TRACK) {
+    CUR_TRACK = "all";
+  }
+  document.querySelectorAll("#track-bar .track-btn").forEach(btn => {
+    const on = btn.dataset.track === CUR_TRACK;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  const nav = $("#vol-nav");
+  const visibleVols = CUR_TRACK === "all"
+    ? BOOK.volumes
+    : BOOK.volumes.filter(v => v.track === CUR_TRACK);
+  nav.innerHTML = visibleVols.map(v =>
+    `<button type="button" class="vol-btn ${v.vol === curVol ? "active" : ""}" data-vol="${v.vol}">` +
+    `<span class="vb-top"><span class="vb-num">VOL. ${v.vol} (${v.slideCount})</span><span class="vb-track">${trackShortTag(v.track)}</span></span>` +
+    `<span>${v.title}</span></button>`
+  ).join("");
+  nav.querySelectorAll("button").forEach(b => {
+    b.onclick = () => {
+      playSfx("click");
+      const targetVol = Number(b.dataset.vol);
+      const firstIdx = flatSlides.findIndex(s => s.vol === targetVol);
+      if (firstIdx >= 0) goToSlide(firstIdx, true);
+    };
+  });
+}
+
+function slideCardHtml(s, globalIdx) {
+  return `<article class="slide-card" id="${s.id}">` +
+    `<div class="slide-meta"><span class="sm-id">VOL. ${s.vol} · SLIDE ${s.num}</span><span class="sm-right"><button type="button" class="btn-sm slide-read-btn" title="Read this slide aloud">🔊 Read</button><span>${globalIdx + 1} / ${flatSlides.length} · #${s.id}</span></span></div>` +
+    `<h3 class="slide-title">${s.title}</h3>` +
+    `<div class="slide-body">${s.html}</div>` +
+    `</article>`;
+}
+
+function wireInteractiveWidgets() {
+  // Click any readable paragraph/row/heading (stopped, paused, OR playing) to jump narrator there!
+  wireClickToJump();
+
+  // Per-slide Read buttons (great for Scroll Volume / Full Book mode!)
+  document.querySelectorAll(".slide-read-btn").forEach(btn => {
+    btn.onclick = () => {
+      playSfx("click");
+      const card = btn.closest(".slide-card");
+      if (card) startReadingSlide(card);
+    };
+  });
+
+  // Soundboard test buttons
+  document.querySelectorAll(".sfx-test").forEach(btn => {
+    btn.onclick = () => {
+      if (!SFX_ON) { SFX_ON = true; try { localStorage.setItem(SFX_KEY, "on"); } catch {} syncSfxBtn(); }
+      playSfx(btn.dataset.sfx);
+    };
+  });
+
+  // Meme bonk easter egg
+  document.querySelectorAll(".meme-box").forEach(box => {
+    box.onclick = () => playSfx("bonk");
+  });
+
+  // Code walkthrough fold SFX
+  document.querySelectorAll(".code-deep summary").forEach(sm => {
+    sm.onclick = () => playSfx("click");
+  });
+
+  // Click-to-load YouTube Study Videos (pauses BGM & AI Reader so audios never clash!)
+  document.querySelectorAll(".yt-study").forEach(box => {
+    const btn = box.querySelector(".yt-load-btn");
+    const frameWrap = box.querySelector(".yt-study-frame");
+    const vid = box.dataset.ytId;
+    btn.onclick = () => {
+      playSfx("click");
+      if (frameWrap.style.display === "block") {
+        frameWrap.style.display = "none";
+        frameWrap.innerHTML = "";
+        btn.textContent = "▶ Load Video";
+        return;
+      }
+      if (ttsState !== "idle") stopTts();
+      if (bgmPlaying && ytReady && ytPlayer) {
+        ytPlayer.pauseVideo();
+        bgmPlaying = false;
+        updateBgmReadout("Paused for study video");
+      }
+      frameWrap.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0" title="Study Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+      frameWrap.style.display = "block";
+      btn.textContent = "✕ Close Video";
+    };
+  });
+
+  // Recall flashcards
+  document.querySelectorAll(".recall-card").forEach(card => {
+    const id = card.dataset.cardId;
+    const revBtn = card.querySelector(".rc-reveal");
+    const ans = card.querySelector(".recall-a");
+    const st = card.querySelector(".rc-state");
+    const syncState = () => {
+      const cur = getSR()[id];
+      st.textContent = cur === "good" ? "Marked: Mastered" : cur === "again" ? "Marked: Review Later" : "";
+    };
+    syncState();
+    revBtn.onclick = () => {
+      playSfx("reveal");
+      const open = ans.style.display !== "none";
+      ans.style.display = open ? "none" : "block";
+      revBtn.textContent = open ? "Reveal Answer" : "Hide Answer";
+    };
+    card.querySelector(".rc-good").onclick = () => { playSfx("coin"); const d = getSR(); d[id] = "good"; setSR(d); syncState(); };
+    card.querySelector(".rc-again").onclick = () => { playSfx("womp"); const d = getSR(); d[id] = "again"; setSR(d); syncState(); };
+  });
+
+  // Worked Problem-Set Labs
+  document.querySelectorAll(".lab-card").forEach(lab => {
+    const btn = lab.querySelector(".lab-toggle");
+    const sol = lab.querySelector(".lab-sol");
+    btn.onclick = () => {
+      playSfx("reveal");
+      const open = sol.style.display !== "none";
+      sol.style.display = open ? "none" : "block";
+      btn.textContent = open ? "Show Worked Solution" : "Hide Worked Solution";
+    };
+  });
+
+  // Master Flashcards Deck (Vol. 8)
+  const mfRoot = $("#master-flashcards-root");
+  if (mfRoot) {
+    let filter = "all";
+    const renderMasterCards = () => {
+      const state = getSR();
+      const cards = BOOK.flashcards.filter(c => filter === "all" || state[c.id] === "again" || !state[c.id]);
+      mfRoot.innerHTML =
+        `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">` +
+        `<button type="button" class="btn-sm ${filter==="all"?"btn-accent":""}" id="mf-all">All Cards (${BOOK.flashcards.length})</button>` +
+        `<button type="button" class="btn-sm ${filter==="due"?"btn-accent":""}" id="mf-due">Unmastered / Review (${BOOK.flashcards.filter(c => state[c.id] !== "good").length})</button>` +
+        `<button type="button" class="btn-sm" id="mf-reset">Reset Progress</button>` +
+        `</div>` +
+        (cards.length ? cards.map(c =>
+          `<div class="recall-card" data-card-id="${c.id}">` +
+          `<div class="recall-q"><span class="recall-badge">VOL. ${c.vol}</span> ${c.qHtml}</div>` +
+          `<div class="recall-actions"><button type="button" class="btn-sm rc-reveal">Reveal Answer</button></div>` +
+          `<div class="recall-a" style="display:none"><div class="recall-a-txt">${c.aHtml}</div>` +
+          `<div class="recall-rate"><button type="button" class="btn-sm rc-good">Got It</button><button type="button" class="btn-sm btn-accent rc-again">Review Later</button><span class="rc-state"></span></div>` +
+          `</div></div>`
+        ).join("") : '<div class="callout-box">Every single recall card is mastered! Come back in 3 days to lock it in long-term.</div>');
+      $("#mf-all").onclick = () => { playSfx("click"); filter = "all"; renderMasterCards(); };
+      $("#mf-due").onclick = () => { playSfx("click"); filter = "due"; renderMasterCards(); };
+      $("#mf-reset").onclick = () => { playSfx("womp"); setSR({}); renderMasterCards(); };
+      mfRoot.querySelectorAll(".recall-card").forEach(card => {
+        const id = card.dataset.cardId;
+        const revBtn = card.querySelector(".rc-reveal");
+        const ans = card.querySelector(".recall-a");
+        const st = card.querySelector(".rc-state");
+        const sync = () => { const cur = getSR()[id]; st.textContent = cur === "good" ? "Mastered" : cur === "again" ? "Review Later" : ""; };
+        sync();
+        revBtn.onclick = () => { playSfx("reveal"); const o = ans.style.display !== "none"; ans.style.display = o ? "none" : "block"; revBtn.textContent = o ? "Reveal Answer" : "Hide Answer"; };
+        card.querySelector(".rc-good").onclick = () => { playSfx("coin"); const d = getSR(); d[id] = "good"; setSR(d); sync(); };
+        card.querySelector(".rc-again").onclick = () => { playSfx("womp"); const d = getSR(); d[id] = "again"; setSR(d); sync(); };
+      });
+    };
+    renderMasterCards();
+  }
+
+  // Master Glossary (Vol. 8)
+  const glRoot = $("#master-glossary-root");
+  const glSearch = $("#glossary-search");
+  if (glRoot && glSearch) {
+    const drawGlossary = () => {
+      const q = glSearch.value.trim().toLowerCase();
+      const hits = BOOK.vocab.filter(v => !q || v.term.toLowerCase().includes(q) || v.def.toLowerCase().includes(q));
+      glRoot.innerHTML = hits.length
+        ? hits.map(v => `<div class="vocab-card"><span class="vocab-tag">VOL. ${v.vol}</span> <strong>${v.termHtml}</strong> — ${v.defHtml}</div>`).join("")
+        : '<div class="mono-small">No matching terms.</div>';
+    };
+    glSearch.oninput = drawGlossary;
+    drawGlossary();
+  }
+
+  // Decision Menu (scans ALL volumes dynamically so exporting works in Slide Mode & Scroll Mode!)
+  const savedDecs = getDecs();
+  document.querySelectorAll(".decision-item").forEach(el => {
+    const inp = el.querySelector("input");
+    if (savedDecs && typeof savedDecs[el.dataset.decId] === "boolean") inp.checked = savedDecs[el.dataset.decId];
+    inp.onchange = () => { playSfx("click"); saveDecs(); };
+  });
+  const expBtn = $("#dec-export-btn");
+  if (expBtn) {
+    expBtn.onclick = async () => {
+      playSfx("fanfare");
+      saveDecs();
+      const tmp = document.createElement("div");
+      tmp.innerHTML = BOOK.volumes.flatMap(v => v.slides).map(s => s.html).join("");
+      const saved = getDecs() || {};
+      const picked = [], skipped = [];
+      tmp.querySelectorAll(".decision-item").forEach(el => {
+        const id = el.dataset.decId;
+        const inp = el.querySelector("input");
+        const isOn = typeof saved[id] === "boolean" ? saved[id] : inp.checked;
+        (isOn ? picked : skipped).push("- " + inp.dataset.title);
+      });
+      const text = [
+        "Here are my tic-tac-ohio decisions after reading the manual:",
+        "",
+        "APPLY THESE:",
+        ...(picked.length ? picked : ["- (none selected)"]),
+        "",
+        "SKIP FOR NOW:",
+        ...(skipped.length ? skipped : ["- (none)"])
+      ].join("\n");
+      const out = $("#dec-export-out");
+      out.style.display = "block";
+      out.value = text;
+      try {
+        await navigator.clipboard.writeText(text);
+        $("#dec-export-msg").textContent = "Copied to clipboard! Paste straight into chat.";
+      } catch {
+        $("#dec-export-msg").textContent = "Select & copy the text box below and paste into chat.";
+      }
+    };
+  }
+}
+
+function renderStage() {
+  const curSlide = flatSlides[CUR_IDX];
+  const curVolObj = BOOK.volumes.find(v => v.vol === curSlide.vol);
+  renderVolNav();
+  syncBgmToVolume(curVolObj.vol);
+
+  $("#vol-banner").innerHTML =
+    (curVolObj.track_label ? `<div class="vb-track-pill">${curVolObj.track_label}</div>` : "") +
+    `<h2>VOL. ${curVolObj.vol} — ${curVolObj.title}</h2>` +
+    `<div>${curVolObj.subtitle}</div>` +
+    `<div class="vb-goal">Goal: ${curVolObj.goal}</div>`;
+
+  const stage = $("#stage");
+  if (VIEW_MODE === "slide") {
+    stage.innerHTML = slideCardHtml(curSlide, CUR_IDX);
+    $("#pager-bar").style.display = "flex";
+    $("#prev-slide").disabled = CUR_IDX <= 0;
+    $("#next-slide").disabled = CUR_IDX >= flatSlides.length - 1;
+    $("#progress-txt").textContent = `Vol. ${curSlide.vol} · ${curSlide.num}/${curVolObj.slideCount} (Total ${CUR_IDX + 1}/${flatSlides.length})`;
+    const jump = $("#slide-jump");
+    const vStart = flatSlides.findIndex(s => s.vol === curVolObj.vol);
+    jump.innerHTML = curVolObj.slides.map((s, i) =>
+      `<option value="${vStart + i}">${s.num}. ${s.plainTitle}</option>`
+    ).join("");
+    jump.value = String(CUR_IDX);
+    jump.onchange = () => { playSfx("click"); goToSlide(Number(jump.value), true); };
+  } else if (VIEW_MODE === "scroll") {
+    const startIdx = flatSlides.findIndex(s => s.vol === curVolObj.vol);
+    stage.innerHTML = curVolObj.slides.map((s, i) => slideCardHtml(s, startIdx + i)).join("");
+    $("#pager-bar").style.display = "none";
+  } else {
+    stage.innerHTML = flatSlides.map((s, i) => slideCardHtml(s, i)).join("");
+    $("#pager-bar").style.display = "none";
+  }
+
+  ["slide", "scroll", "all"].forEach(m => $("#mode-" + m).classList.toggle("active", VIEW_MODE === m));
+  wireInteractiveWidgets();
+}
+
+function goToSlide(idx, pushHash = true, keepTts = false) {
+  if (!keepTts && ttsState !== "idle") stopTts(true);
+  CUR_IDX = Math.max(0, Math.min(flatSlides.length - 1, idx));
+  const targetId = flatSlides[CUR_IDX].id;
+  if (pushHash && location.hash !== "#" + targetId) {
+    history.pushState({ idx: CUR_IDX }, "", "#" + targetId);
+  }
+  renderStage();
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function syncFromHash() {
+  const h = location.hash.replace(/^#/, "");
+  if (!h) return false;
+  const idx = flatSlides.findIndex(s => s.id === h);
+  if (idx >= 0) {
+    if (ttsState !== "idle") stopTts(true);
+    CUR_IDX = idx;
+    renderStage();
+    return true;
+  }
+  return false;
+}
+
+$("#prev-slide").onclick = () => { if (CUR_IDX > 0) { playSfx("click"); goToSlide(CUR_IDX - 1, true); } };
+$("#next-slide").onclick = () => { if (CUR_IDX < flatSlides.length - 1) { playSfx("click"); goToSlide(CUR_IDX + 1, true); } };
+$("#mode-slide").onclick  = () => { playSfx("click"); if (ttsState !== "idle") stopTts(true); VIEW_MODE = "slide";  renderStage(); };
+$("#mode-scroll").onclick = () => { playSfx("click"); if (ttsState !== "idle") stopTts(true); VIEW_MODE = "scroll"; renderStage(); };
+$("#mode-all").onclick    = () => { playSfx("click"); if (ttsState !== "idle") stopTts(true); VIEW_MODE = "all";    renderStage(); };
+
+function initGlobalSearch() {
+  const panel = $("#search-panel");
+  const inp = $("#global-search");
+  const hitsEl = $("#search-hits");
+  const index = flatSlides.map((s, idx) => ({
+    idx,
+    id: s.id,
+    vol: s.vol,
+    num: s.num,
+    title: s.plainTitle,
+    hay: (s.plainTitle + " " + s.html.replace(/<[^>]+>/g, " ")).toLowerCase()
+  }));
+  const renderHits = () => {
+    const q = inp.value.trim().toLowerCase();
+    if (!q) { hitsEl.innerHTML = '<div class="mono-small">Type any topic, Admin setting, SQL term, or file name to jump straight to that slide.</div>'; return; }
+    const hits = index.filter(item => item.hay.includes(q)).slice(0, 20);
+    hitsEl.innerHTML = hits.length
+      ? hits.map(h =>
+          `<button type="button" class="search-hit" data-idx="${h.idx}"><span>${h.title.replace(/</g, "&lt;")}</span><span class="sh-tag">VOL. ${h.vol} · S${h.num}</span></button>`
+        ).join("")
+      : '<div class="mono-small">No matching slides found.</div>';
+    hitsEl.querySelectorAll(".search-hit").forEach(b => {
+      b.onclick = () => {
+        playSfx("click");
+        VIEW_MODE = "slide";
+        panel.classList.remove("open");
+        goToSlide(Number(b.dataset.idx), true);
+      };
+    });
+  };
+  $("#search-toggle").onclick = () => {
+    playSfx("click");
+    const open = panel.classList.toggle("open");
+    $("#search-toggle").classList.toggle("active", open);
+    if (open) { renderHits(); inp.focus(); inp.select(); }
+  };
+  inp.oninput = renderHits;
+}
+
+document.addEventListener("keydown", e => {
+  if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) {
+    if (e.key === "Escape" && $("#search-panel").classList.contains("open")) {
+      $("#search-panel").classList.remove("open");
+      $("#search-toggle").classList.remove("active");
+      e.target.blur();
+    }
+    return;
+  }
+  if (e.key === "/") { e.preventDefault(); $("#search-toggle").click(); return; }
+  if (e.key === "r" || e.key === "R") { toggleTtsPlayPause(); return; }
+  if (e.key === "s" || e.key === "S") { $("#sfx-toggle").click(); return; }
+  if (e.key === "m" || e.key === "M") { toggleBgmPlay(); return; }
+  if (VIEW_MODE !== "slide") return;
+  if (e.key === "ArrowRight") { if (CUR_IDX < flatSlides.length - 1) { playSfx("click"); goToSlide(CUR_IDX + 1, true); } }
+  if (e.key === "ArrowLeft")  { if (CUR_IDX > 0) { playSfx("click"); goToSlide(CUR_IDX - 1, true); } }
+});
+window.addEventListener("hashchange", syncFromHash);
+window.addEventListener("popstate", syncFromHash);
+window.addEventListener("beforeunload", () => stopTts(true));
+
+initBgmTrackDropdown();
+initTrackBar();
+initTtsDeck();
+initGlobalSearch();
+updateSrPill();
+if (!syncFromHash()) renderStage();
+</script>
+</body>
+</html>

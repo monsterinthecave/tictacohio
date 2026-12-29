@@ -1,0 +1,2543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tic-tac-ohio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23DCC9A8'/%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%23141215' stroke-width='2.5' stroke-dasharray='4 2'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='18' fill='%23141215'%3E%23%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#DCC9A8;
+    --ink:#141215;
+    --accent:#BA0C2F;
+    --tint:color-mix(in srgb, var(--ink) 8%, transparent);
+    --tint-strong:color-mix(in srgb, var(--ink) 16%, transparent);
+    --muted:color-mix(in srgb, var(--ink) 72%, var(--bg));
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+  body{
+    font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+    font-weight:700;
+    font-size:16px;
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:22px 14px 48px;
+    min-height:100vh;
+    text-align:center;
+  }
+  a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+  a:hover{color:var(--accent)}
+  button,input,select,textarea{
+    font-family:inherit;
+    font-weight:700;
+    color:var(--ink);
+    background:var(--bg);
+    border:2px dashed var(--ink);
+    border-radius:0;
+  }
+  button{cursor:pointer;padding:8px 14px;font-size:.95rem}
+  button:hover:not(:disabled){background:var(--tint)}
+  button:disabled{opacity:.4;cursor:default}
+  input,select,textarea{padding:7px 9px;font-size:.92rem}
+  input[type="color"]{width:46px;height:36px;padding:2px;cursor:pointer;flex:0 0 46px}
+  .btn-accent{border-color:var(--accent);color:var(--accent)}
+  .btn-accent:hover:not(:disabled){background:color-mix(in srgb, var(--accent) 12%, transparent)}
+  .btn-sm{padding:4px 9px;font-size:.82rem}
+
+  /* Header framed with --- top/bottom and sideways -- on both sides */
+  .title-frame{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 18px;
+    border:2.5px dashed var(--ink);
+    user-select:none;
+    cursor:default;
+    max-width:100%;
+  }
+  .title-side{display:none}
+  h1{
+    margin:0;
+    font-weight:700;
+    font-size:clamp(1.35rem,5.8vw,2.15rem);
+    letter-spacing:.06em;
+    line-height:1.15;
+  }
+
+  #guest-banner{
+    display:none;
+    margin-top:12px;
+    padding:8px 14px;
+    border:2px dashed var(--ink);
+    max-width:min(94vw,540px);
+    font-size:.92rem;
+  }
+  #guest-banner .gb-custom{margin-top:4px;font-size:.86rem}
+
+  .subtitle{
+    margin:12px 0 16px;
+    font-size:clamp(.95rem,3.4vw,1.1rem);
+    max-width:44ch;
+  }
+
+  /* Tabs */
+  #tabs{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    justify-content:center;
+    margin-bottom:18px;
+    max-width:min(96vw,640px);
+  }
+  #tabs button{
+    padding:6px 12px;
+    font-size:.92rem;
+    border:2px dashed transparent;
+    border-bottom:2px dashed var(--muted);
+    background:none;
+  }
+  #tabs button.active{
+    border:2px dashed var(--ink);
+    background:var(--tint);
+  }
+
+  main{width:min(96vw,700px);display:flex;flex-direction:column;align-items:center}
+  .view{display:none;width:100%;flex-direction:column;align-items:center}
+  .view.active{display:flex}
+
+  /* PLAY TAB */
+  #status{
+    min-height:3.6em;
+    margin-bottom:12px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+  }
+  .turn-line{font-size:.9rem;color:var(--muted)}
+  .count-line{font-size:clamp(1.15rem,4.5vw,1.45rem);margin:2px 0}
+  .count-line.open{color:var(--accent)}
+
+  /* Strictly fixed-size 3x3 board — NEVER resizes when a move is played */
+  #board{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-rows:repeat(3,minmax(0,1fr));
+    width:min(92vw,390px);
+    height:min(92vw,390px);
+    margin:0 auto;
+    border:2px dashed var(--ink);
+    flex-shrink:0;
+  }
+  .cell{
+    width:100%;
+    height:100%;
+    min-width:0;
+    min-height:0;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    padding:6px 4px;
+    border:0;
+    background:none;
+    cursor:default;
+    text-align:center;
+  }
+  .cell:not(:nth-child(3n)){border-right:2px dashed var(--ink)}
+  .cell:nth-child(-n+6){border-bottom:2px dashed var(--ink)}
+  .cell.open{cursor:pointer}
+  @media (hover:hover){.cell.open:hover{background:var(--tint)}}
+  .cell.win{background:color-mix(in srgb, var(--accent) 16%, transparent)}
+  .cell.win .mark{color:var(--accent)}
+  .mark{
+    font-size:clamp(2rem,10vw,2.9rem);
+    line-height:1;
+    flex-shrink:0;
+  }
+  .county-link{
+    font-size:clamp(.68rem,2.5vw,.8rem);
+    line-height:1.15;
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+
+  #result-box{
+    margin-top:14px;
+    width:min(92vw,440px);
+    min-height:1.4em;
+    font-size:1.05rem;
+  }
+  .win-banner{
+    border:2px dashed var(--accent);
+    padding:12px 14px;
+    margin-bottom:8px;
+    background:color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+  .win-county-line{font-size:1.15rem;line-height:1.35}
+  .tc-callout{
+    margin-top:8px;
+    color:var(--accent);
+    font-size:1.05rem;
+  }
+  .win-sub{font-size:.88rem;color:var(--muted);margin-top:6px}
+
+  #tc-claim-box{
+    display:none;
+    width:min(94vw,620px);
+    margin-top:12px;
+    padding:12px;
+    border:2px dashed var(--accent);
+  }
+  #tc-claim-box .tc-claim-head{color:var(--accent);margin-bottom:8px;font-size:.95rem}
+
+  #geo-section{
+    margin-top:16px;
+    width:min(92vw,520px);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+  }
+  #geostatus{font-size:.95rem;min-height:1.4em}
+  #guest-picker-wrap{
+    display:none;
+    width:100%;
+    max-width:380px;
+    flex-direction:column;
+    gap:8px;
+    align-items:center;
+  }
+  #guest-county-select{width:100%}
+
+  #tap-feedback{
+    margin-top:8px;
+    min-height:1.6em;
+    font-size:.98rem;
+    max-width:min(94vw,560px);
+    word-break:break-word;
+    opacity:1;
+    transition:opacity .45s ease;
+  }
+  #tap-feedback.faded{opacity:0}
+  #tap-feedback.ok{color:var(--ink)}
+  #tap-feedback.err{color:var(--accent)}
+
+  #rules-text{
+    margin-top:14px;
+    max-width:48ch;
+    font-size:.9rem;
+    color:var(--muted);
+  }
+
+  /* Monochrome black ink emoji styling (keeps internal details legible while matching ink) */
+  .emo{
+    display:inline-block;
+    filter:grayscale(1) contrast(1.85) brightness(0.32);
+    font-style:normal;
+  }
+  .emo-plain{
+    display:inline-block;
+    filter:none;
+    color:var(--ink);
+    font-weight:700;
+  }
+
+  /* ARCHIVE TAB */
+  .archive-controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    justify-content:center;
+    margin-bottom:16px;
+    width:100%;
+  }
+  .archive-controls select{min-width:96px}
+  #archive-status{font-size:.9rem;color:var(--muted);margin-bottom:10px;min-height:1.3em}
+  #archive-list{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    text-align:left;
+  }
+  .archive-game{
+    width:100%;
+    border:2px dashed var(--ink);
+    padding:9px 11px;
+    overflow-x:auto;
+    white-space:nowrap;
+    font-size:.86rem;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:thin;
+    scrollbar-color:var(--ink) var(--bg);
+  }
+  .archive-game::-webkit-scrollbar{height:6px}
+  .archive-game::-webkit-scrollbar-track{background:var(--bg)}
+  .archive-game::-webkit-scrollbar-thumb{background:var(--ink)}
+  .archive-game .ag-res{color:var(--accent);margin-left:6px}
+  .archive-game .ag-tc{margin-left:8px;padding:1px 6px;border:1.5px dashed var(--ink)}
+
+  /* MAP TAB */
+  #map-wrap{
+    width:min(94vw,470px);
+    padding:2px;
+  }
+  #ohio-svg{
+    width:100%;
+    height:auto;
+    display:block;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .county-shape{
+    fill:var(--bg);
+    stroke:var(--ink);
+    stroke-width:1.3;
+    stroke-dasharray:3 2;
+    cursor:pointer;
+    outline:none;
+    -webkit-tap-highlight-color:transparent;
+    transition:fill .12s ease;
+  }
+  .county-shape:focus{outline:none}
+  .county-shape:focus-visible{stroke-width:2.2;stroke-dasharray:none}
+  .county-shape:hover{fill:color-mix(in srgb, var(--ink) 12%, var(--bg))}
+  .county-shape.selected{
+    fill:color-mix(in srgb, var(--ink) 26%, var(--bg));
+    stroke:var(--ink);
+    stroke-width:2.1;
+    stroke-dasharray:none;
+  }
+  .county-shape.powerup{
+    fill:var(--accent);
+    stroke:var(--ink);
+    stroke-width:1.8;
+    stroke-dasharray:none;
+  }
+  .county-shape.powerup.selected{stroke-width:2.4}
+  .county-num{
+    font-family:"IBM Plex Mono",monospace;
+    font-weight:700;
+    font-size:10.5px;
+    fill:var(--ink);
+    text-anchor:middle;
+    dominant-baseline:central;
+    pointer-events:none;
+    user-select:none;
+  }
+  .county-num.inv{fill:var(--bg)}
+  #map-info{
+    width:min(94vw,470px);
+    margin-top:10px;
+    border:2px dashed var(--ink);
+    padding:12px;
+    text-align:left;
+    font-size:.92rem;
+    min-height:5.4em;
+  }
+  #map-info .mi-title{font-size:1.05rem;margin-bottom:4px}
+  #map-info .mi-last{margin-top:6px;word-break:break-word;font-size:.84rem}
+
+  /* CHAT TAB */
+  #chat-board{
+    width:min(96vw,660px);
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    margin-bottom:14px;
+  }
+  .chat-slot{
+    width:100%;
+    min-height:2.15em;
+    border:2px dashed var(--ink);
+    padding:4px 8px;
+    text-align:left;
+    font-size:.92rem;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    overflow-x:auto;
+    white-space:nowrap;
+  }
+  .chat-slot.empty{opacity:.42}
+  .chat-co{flex-shrink:0}
+  .chat-at{color:var(--accent);flex-shrink:0}
+  .chat-msg{letter-spacing:.08em;white-space:pre}
+
+  #chat-composer{
+    width:min(96vw,660px);
+    border:2px dashed var(--ink);
+    padding:12px 10px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    align-items:center;
+  }
+  .chat-mention-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+    justify-content:center;
+    font-size:.9rem;
+  }
+  .emoji-slots-grid{
+    display:grid;
+    grid-template-columns:repeat(14,minmax(0,1fr));
+    gap:4px;
+    width:100%;
+  }
+  @media (max-width:640px){
+    .emoji-slots-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+  }
+  .slot-wrap{
+    background:var(--bg);
+    border:2px dashed var(--ink);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .emoji-slot-sel{
+    width:100%;
+    border:0;
+    background:transparent;
+    padding:5px 1px;
+    font-size:1rem;
+    text-align:center;
+    text-align-last:center;
+    filter:grayscale(1) contrast(1.85) brightness(0.32);
+  }
+  #chat-feedback{
+    min-height:1.5em;
+    font-size:.94rem;
+    opacity:1;
+    transition:opacity .45s ease;
+  }
+  #chat-feedback.faded{opacity:0}
+  #chat-feedback.err{color:var(--accent)}
+
+  /* ABOUT TAB */
+  #view-about{
+    max-width:min(94vw,520px);
+    gap:10px;
+    font-size:.98rem;
+  }
+  .about-box{
+    width:100%;
+    border:2px dashed var(--ink);
+    padding:16px 14px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    align-items:center;
+  }
+  .about-links{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+  .about-colors{display:flex;flex-direction:column;gap:4px;margin-top:8px;letter-spacing:.08em}
+
+  /* MAINTENANCE OVERLAY */
+  #maint-screen{
+    display:none;
+    width:min(94vw,540px);
+    border:2px dashed var(--ink);
+    padding:22px 16px;
+    margin:18px 0;
+    font-size:1.05rem;
+  }
+
+  /* CUSTOM FOOTER */
+  #custom-footer{
+    display:none;
+    margin-top:28px;
+    padding-top:14px;
+    border-top:2px dashed var(--ink);
+    width:min(94vw,660px);
+    font-size:.88rem;
+  }
+
+  /* ADMIN MODAL */
+  #admin-modal{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(20,18,21,.72);
+    z-index:999;
+    overflow-y:auto;
+    padding:16px 10px 40px;
+    justify-content:center;
+    align-items:flex-start;
+  }
+  #admin-modal.open{display:flex}
+  .admin-panel{
+    background:var(--bg);
+    color:var(--ink);
+    border:3px dashed var(--ink);
+    width:min(96vw,780px);
+    padding:16px;
+    text-align:left;
+  }
+  .admin-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    border-bottom:2px dashed var(--ink);
+    padding-bottom:10px;
+    margin-bottom:14px;
+    flex-wrap:wrap;
+  }
+  .admin-nav{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-bottom:14px;
+  }
+  .admin-nav button.active{background:var(--tint-strong);border-color:var(--accent);color:var(--accent)}
+  .admin-section{display:none;flex-direction:column;gap:12px}
+  .admin-section.active{display:flex}
+  .admin-card{border:2px dashed var(--ink);padding:12px;display:flex;flex-direction:column;gap:10px}
+  .admin-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .admin-row label{font-size:.86rem;min-width:150px}
+  .admin-row input[type="text"],.admin-row input[type="number"],.admin-row input[type="password"],.admin-row select{flex:1;min-width:160px}
+  .admin-scroll{
+    max-height:240px;
+    overflow-y:auto;
+    border:2px dashed var(--ink);
+    padding:8px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .admin-list-item{
+    display:flex;
+    gap:6px;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom:1.5px dashed var(--muted);
+    padding-bottom:6px;
+    font-size:.86rem;
+    flex-wrap:wrap;
+  }
+  .admin-warn{
+    border:2px dashed var(--accent);
+    color:var(--accent);
+    padding:8px 10px;
+    font-size:.88rem;
+  }
+  .admin-msg{font-size:.88rem;min-height:1.3em;color:var(--accent)}
+  .mono-small{font-size:.82rem;color:var(--muted)}
+</style>
+</head>
+<body>
+
+  <header>
+    <div class="title-frame" id="title-frame" title="tic-tac-ohio">
+      <span class="title-side" aria-hidden="true">--</span>
+      <h1 id="site-title">tic-tac-ohio</h1>
+      <span class="title-side" aria-hidden="true">--</span>
+    </div>
+  </header>
+
+  <div id="guest-banner">
+    <div id="gb-main"></div>
+    <div id="gb-custom" class="gb-custom"></div>
+  </div>
+
+  <p class="subtitle" id="site-subtitle">The game only Ohioans can play.</p>
+
+  <div id="maint-screen"></div>
+
+  <div id="setup-screen" style="display:none;width:min(94vw,560px);border:2.5px dashed var(--ink);padding:16px;margin:14px 0;text-align:left">
+    <div style="margin-bottom:8px">--- FIRST-TIME SUPABASE SETUP ---</div>
+    <div class="mono-small" style="margin-bottom:10px">Paste your Supabase Project URL and Publishable Key (from Supabase Dashboard → Connect → App Frameworks). Never use a secret/service_role key.</div>
+    <div class="admin-row" style="margin-bottom:8px">
+      <label for="setup-url">Project URL</label>
+      <input id="setup-url" type="text" placeholder="https://xxxxxxxxxxxx.supabase.co">
+    </div>
+    <div class="admin-row" style="margin-bottom:10px">
+      <label for="setup-key">Publishable Key</label>
+      <input id="setup-key" type="text" placeholder="sb_publishable_...">
+    </div>
+    <div class="admin-row">
+      <button id="setup-connect-btn">Test &amp; Preview Here</button>
+      <button id="setup-dl-cfg" class="btn-accent">Download config.js</button>
+    </div>
+    <div id="setup-msg" class="admin-msg" style="margin-top:8px"></div>
+  </div>
+
+  <nav id="tabs" aria-label="Main navigation">
+    <button id="tab-play" class="active">Play</button>
+    <button id="tab-archive">Archive</button>
+    <button id="tab-map">Map</button>
+    <button id="tab-chat">Chat</button>
+    <button id="tab-about">About</button>
+  </nav>
+
+  <main id="app-main">
+    <!-- PLAY -->
+    <section id="view-play" class="view active">
+      <div id="status"></div>
+      <div id="board" role="grid" aria-label="Tic-tac-toe board"></div>
+      <div id="result-box"></div>
+
+      <!-- 30s Triple Crown archive emoji stamp claim (shown ONLY to the exact winning browser) -->
+      <div id="tc-claim-box">
+        <div class="tc-claim-head" id="tc-claim-head"></div>
+        <div class="emoji-slots-grid" id="tc-slots"></div>
+        <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button id="tc-claim-btn" class="btn-accent">Stamp archive</button>
+          <span id="tc-claim-msg" style="font-size:.88rem"></span>
+        </div>
+      </div>
+
+      <div id="geo-section">
+        <button id="check-ohio-btn">Check if I'm in Ohio</button>
+        <div id="geostatus"></div>
+        <div id="guest-picker-wrap">
+          <select id="guest-county-select" aria-label="Choose an Ohio county to play for"></select>
+        </div>
+      </div>
+
+      <div id="tap-feedback" aria-live="polite"></div>
+      <p id="rules-text"></p>
+    </section>
+
+    <!-- ARCHIVE -->
+    <section id="view-archive" class="view">
+      <div class="archive-controls">
+        <select id="arch-year" aria-label="Year"></select>
+        <select id="arch-month" aria-label="Month"></select>
+        <select id="arch-day" aria-label="Day"></select>
+      </div>
+      <div id="archive-status"></div>
+      <div id="archive-list"></div>
+    </section>
+
+    <!-- MAP -->
+    <section id="view-map" class="view">
+      <div id="map-wrap">
+        <svg id="ohio-svg" role="img" aria-label="Ohio 88 counties map"></svg>
+      </div>
+      <div id="map-info">Tap any Ohio county on the map to see its wins and last winning game.</div>
+    </section>
+
+    <!-- CHAT -->
+    <section id="view-chat" class="view">
+      <div id="chat-board" aria-live="polite"></div>
+      <div id="chat-composer">
+        <div class="chat-mention-row">
+          <label for="chat-mention">@</label>
+          <select id="chat-mention" aria-label="Tag an Ohio county (optional)"></select>
+        </div>
+        <div class="emoji-slots-grid" id="chat-slots"></div>
+        <button id="chat-send-btn">Post</button>
+        <p id="chat-slow-note" style="margin:2px 0 0;max-width:46ch;font-size:.86rem;color:var(--muted)"></p>
+        <div id="chat-feedback" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="view-about" class="view">
+      <div class="about-box">
+        <div id="about-location-line"></div>
+        <div id="about-map-line"></div>
+        <div class="about-links">
+          <a href="https://tism.help" target="_blank" rel="noopener noreferrer">tism.help</a>
+          <a href="https://zine.help" target="_blank" rel="noopener noreferrer">zine.help</a>
+          <a href="https://x.com/tonarinosteve" target="_blank" rel="noopener noreferrer">Twitter</a>
+        </div>
+        <div class="about-colors" id="about-colors"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="custom-footer"></footer>
+
+  <!-- ADMIN CENTER MODAL -->
+  <div id="admin-modal" role="dialog" aria-modal="true" aria-label="Admin Center">
+    <div class="admin-panel">
+      <div class="admin-head">
+        <span>--- ADMIN CENTER ---</span>
+        <button id="admin-close-btn" class="btn-sm">Close</button>
+      </div>
+
+      <!-- Login Step -->
+      <div id="admin-login-view" class="admin-card">
+        <div class="admin-row">
+          <label for="adm-user">4-digit username</label>
+          <input id="adm-user" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">
+        </div>
+        <div class="admin-row">
+          <label for="adm-pin">24-digit PIN (<span id="adm-pin-count">0</span>/24)</label>
+          <input id="adm-pin" type="password" inputmode="numeric" maxlength="24" autocomplete="off" placeholder="24 digits">
+          <button id="adm-pin-toggle" class="btn-sm" type="button">Show</button>
+        </div>
+        <div class="admin-row">
+          <button id="adm-login-btn">Unlock</button>
+          <span id="adm-login-msg" class="admin-msg"></span>
+        </div>
+      </div>
+
+      <!-- Unlocked Admin Dashboard -->
+      <div id="admin-dash-view" style="display:none">
+        <div id="adm-default-warn" class="admin-warn" style="display:none;margin-bottom:12px">
+          Warning: Still using default credentials. Change your 4-digit username &amp; 24-digit PIN in the Credentials tab!
+        </div>
+        <div class="admin-nav">
+          <button data-sec="controls" class="active">Controls &amp; Colors</button>
+          <button data-sec="text">Customize Page</button>
+          <button data-sec="emojis">Emojis</button>
+          <button data-sec="guests">Guest Regions</button>
+          <button data-sec="data">Archive &amp; DB</button>
+          <button data-sec="creds">Credentials</button>
+        </div>
+        <div id="adm-global-msg" class="admin-msg" style="margin-bottom:10px"></div>
+
+        <!-- 1. Controls & Colors -->
+        <div id="adm-sec-controls" class="admin-section active">
+          <div class="admin-card">
+            <div class="admin-row">
+              <label for="cfg-move-sec">Move cooldown (sec)</label>
+              <input id="cfg-move-sec" type="number" min="1" max="3600">
+            </div>
+            <div class="admin-row">
+              <label for="cfg-chat-ms">Chat global cooldown (ms)</label>
+              <input id="cfg-chat-ms" type="number" min="100" max="60000" step="100">
+            </div>
+            <div class="admin-row">
+              <label for="cfg-chat-user-ms">Chat per-user cooldown (ms)</label>
+              <input id="cfg-chat-user-ms" type="number" min="0" max="300000" step="100">
+            </div>
+            <div class="admin-row">
+              <label for="cfg-tc-keep">Triple Crown keep rule</label>
+              <select id="cfg-tc-keep">
+                <option value="any_win">Keep if county wins next game (any win)</option>
+                <option value="triple_crown_only">Keep only on another Triple Crown</option>
+              </select>
+            </div>
+            <div class="admin-row">
+              <label><input id="cfg-chat-paused" type="checkbox"> Pause chat</label>
+              <label><input id="cfg-maint-mode" type="checkbox"> Close site for maintenance</label>
+            </div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-row">
+              <label for="cfg-col-bg">Background color</label>
+              <input id="cfg-col-bg" type="text" maxlength="7">
+              <input id="cfg-col-bg-pick" type="color">
+            </div>
+            <div class="admin-row">
+              <label for="cfg-col-ink">Ink / border color</label>
+              <input id="cfg-col-ink" type="text" maxlength="7">
+              <input id="cfg-col-ink-pick" type="color">
+            </div>
+            <div class="admin-row">
+              <label for="cfg-col-accent">Ohio Scarlet / accent</label>
+              <input id="cfg-col-accent" type="text" maxlength="7">
+              <input id="cfg-col-accent-pick" type="color">
+            </div>
+          </div>
+          <div><button id="adm-save-controls">Save Controls &amp; Colors</button></div>
+        </div>
+
+        <!-- 2. Customize Page & Text -->
+        <div id="adm-sec-text" class="admin-section">
+          <div class="admin-card">
+            <div>Page Copy (all editable)</div>
+            <div id="adm-texts-container" class="admin-scroll" style="max-height:300px"></div>
+          </div>
+          <div class="admin-card">
+            <div>Miss / Fail Lines (Negatives — "Hard pass." always follows "Pass.")</div>
+            <div id="adm-neg-list" class="admin-scroll"></div>
+            <div class="admin-row">
+              <input id="adm-neg-add" type="text" placeholder="Add new fail line...">
+              <button id="adm-neg-add-btn" class="btn-sm">Add</button>
+            </div>
+          </div>
+          <div class="admin-card">
+            <div>Affirmation Lines</div>
+            <div id="adm-aff-list" class="admin-scroll"></div>
+            <div class="admin-row">
+              <input id="adm-aff-add" type="text" placeholder="Add new affirmation...">
+              <button id="adm-aff-add-btn" class="btn-sm">Add</button>
+            </div>
+          </div>
+          <div class="admin-card">
+            <div>Winning Lines</div>
+            <div id="adm-win-list" class="admin-scroll"></div>
+            <div class="admin-row">
+              <input id="adm-win-add" type="text" placeholder="Add new winning line...">
+              <button id="adm-win-add-btn" class="btn-sm">Add</button>
+            </div>
+          </div>
+          <div class="admin-card">
+            <label for="cfg-footer-html">Custom Footer HTML (shown on every tab &amp; maintenance screen — links, images, ads)</label>
+            <textarea id="cfg-footer-html" rows="5" style="width:100%"></textarea>
+          </div>
+          <div><button id="adm-save-text">Save Customize Page</button></div>
+        </div>
+
+        <!-- 3. Emoji Editor -->
+        <div id="adm-sec-emojis" class="admin-section">
+          <div class="admin-card">
+            <div class="mono-small">Check "Active" to show in chat. Check "Unlockable" for Triple Crown special emojis.</div>
+            <div id="adm-emoji-list" class="admin-scroll" style="max-height:320px"></div>
+            <div class="admin-row">
+              <input id="adm-emo-glyph" type="text" placeholder="Emoji (e.g. 🔥)" style="max-width:210px">
+              <label><input id="adm-emo-unlock" type="checkbox"> Unlockable</label>
+              <button id="adm-emo-add-btn" class="btn-sm">Add Emoji</button>
+            </div>
+          </div>
+          <div><button id="adm-save-emojis">Save Emojis</button></div>
+        </div>
+
+        <!-- 4. Guest Regions -->
+        <div id="adm-sec-guests" class="admin-section">
+          <div class="admin-card" id="gr-home-screen">
+            <div class="admin-row" style="justify-content:space-between">
+              <span>--- GUEST REGIONS (Eastern Time) ---</span>
+              <button id="gr-start-add" class="btn-sm">+ Add Guest Region</button>
+            </div>
+            <div id="gr-list" class="admin-scroll"></div>
+          </div>
+
+          <div class="admin-card" id="gr-type-screen" style="display:none">
+            <div>Choose guest region type:</div>
+            <div class="admin-row">
+              <button id="gr-pick-country">Country</button>
+              <button id="gr-pick-region">State / Region</button>
+              <button id="gr-pick-city">City</button>
+              <button id="gr-cancel-1" class="btn-sm">Back</button>
+            </div>
+          </div>
+
+          <div class="admin-card" id="gr-select-screen" style="display:none">
+            <div id="gr-select-title"></div>
+            <div id="gr-country-row" class="admin-row" style="display:none">
+              <label for="gr-country-sel">Country</label>
+              <select id="gr-country-sel"></select>
+            </div>
+            <div id="gr-region-row" class="admin-row" style="display:none">
+              <label for="gr-region-sel">State / Region / Prefecture</label>
+              <select id="gr-region-sel"></select>
+            </div>
+            <div id="gr-city-row" style="display:none;flex-direction:column;gap:8px">
+              <div class="admin-row">
+                <label for="gr-city-input">City name</label>
+                <input id="gr-city-input" type="text" placeholder="e.g. Kyoto">
+                <button id="gr-city-search" class="btn-sm" type="button">Verify City</button>
+              </div>
+              <div id="gr-city-results" class="admin-scroll" style="max-height:160px;display:none"></div>
+            </div>
+            <div id="gr-confirm-box" class="admin-warn" style="display:none"></div>
+            <div class="admin-row">
+              <button id="gr-to-dates" disabled>Confirm &amp; Continue</button>
+              <button id="gr-back-type" class="btn-sm">Back</button>
+            </div>
+          </div>
+
+          <div class="admin-card" id="gr-dates-screen" style="display:none">
+            <div id="gr-dates-summary"></div>
+            <div class="admin-row">
+              <label for="gr-start-et">Start (Eastern Time)</label>
+              <input id="gr-start-et" type="datetime-local">
+            </div>
+            <div class="admin-row">
+              <label for="gr-end-et">End (Eastern Time)</label>
+              <input id="gr-end-et" type="datetime-local">
+            </div>
+            <div class="admin-row">
+              <label for="gr-banner-text">Banner text (erasable)</label>
+              <input id="gr-banner-text" type="text">
+            </div>
+            <div class="admin-row">
+              <label for="gr-custom-text">Custom text below title</label>
+              <input id="gr-custom-text" type="text" placeholder="Optional custom message...">
+            </div>
+            <div class="admin-row">
+              <button id="gr-save-campaign">Save Guest Region</button>
+              <button id="gr-cancel-dates" class="btn-sm">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Archive, Export & DB Maintenance -->
+        <div id="adm-sec-data" class="admin-section">
+          <div class="admin-card" id="adm-db-stats">Loading DB stats...</div>
+          <div class="admin-card">
+            <div>Admin-Only Export (Excel CSV &amp; Daily Static Archive JSONs)</div>
+            <div class="admin-row">
+              <label for="exp-start">From (ET)</label>
+              <input id="exp-start" type="date">
+            </div>
+            <div class="admin-row">
+              <label for="exp-end">To (ET)</label>
+              <input id="exp-end" type="date">
+            </div>
+            <div class="admin-row">
+              <button id="adm-export-csv">Export CSV (Excel)</button>
+              <button id="adm-export-json">Download Daily Archive Bundle (JSON)</button>
+            </div>
+            <div class="mono-small">Tip: Daily JSONs can also be updated automatically via the included GitHub Action (snapshot.yml).</div>
+          </div>
+          <div class="admin-card">
+            <div>Safeguarded DB Prune (keeps 2-day overlap failsafe &amp; preserves Map wins)</div>
+            <div class="admin-row">
+              <label for="prune-before">Delete finished DB games before</label>
+              <input id="prune-before" type="date">
+            </div>
+            <div class="admin-row">
+              <button id="adm-prune-btn" class="btn-accent">Verify Static Archives &amp; Prune</button>
+            </div>
+            <div id="adm-prune-msg" class="mono-small"></div>
+          </div>
+          <div class="admin-card">
+            <div>Update Supabase Keys (shared config.js)</div>
+            <div class="mono-small">Download an updated config.js and drop it into your GitHub repo folder — works for BOTH the site and daily archive snapshots. Never overwritten when you update index.html!</div>
+            <div class="admin-row">
+              <label for="adm-sb-url">Project URL</label>
+              <input id="adm-sb-url" type="text" placeholder="https://xxxxxxxxxxxx.supabase.co">
+            </div>
+            <div class="admin-row">
+              <label for="adm-sb-key">Publishable Key</label>
+              <input id="adm-sb-key" type="text" placeholder="sb_publishable_...">
+            </div>
+            <div class="admin-row">
+              <button id="adm-dl-cfg" class="btn-sm">Download config.js</button>
+            </div>
+          </div>
+          <div class="admin-card">
+            <div style="color:var(--accent)">Danger Zone: Completely Start Over</div>
+            <div class="mono-small">Wipes all live DB games, moves, map wins, and chat back to Game #1. Keeps Admin credentials &amp; page settings.</div>
+            <div class="admin-row">
+              <input id="adm-reset-phrase" type="text" placeholder="Type: RESET TIC-TAC-OHIO">
+              <button id="adm-reset-btn" class="btn-accent">Start Over</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Credentials -->
+        <div id="adm-sec-creds" class="admin-section">
+          <div class="admin-card">
+            <div class="admin-row">
+              <label for="adm-new-user">New 4-digit username</label>
+              <input id="adm-new-user" type="text" inputmode="numeric" maxlength="4" placeholder="4 digits">
+            </div>
+            <div class="admin-row">
+              <label for="adm-new-pin">New 24-digit PIN (<span id="adm-new-pin-count">0</span>/24)</label>
+              <input id="adm-new-pin" type="password" inputmode="numeric" maxlength="24" placeholder="24 digits">
+            </div>
+            <div class="admin-row">
+              <button id="adm-save-creds">Update Credentials</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+/* ============================ SUPABASE CONFIG ============================ */
+/* Keys are read automatically from config.js (shared with snapshot.mjs).    */
+/* You NEVER need to edit keys inside index.html when updating!              */
+const _EXT = globalThis.TTT_CONFIG || {};
+const SUPABASE_URL = _EXT.SUPABASE_URL || "https://YOUR_PROJECT_ID.supabase.co";
+const SUPABASE_KEY = _EXT.SUPABASE_KEY || "YOUR_SUPABASE_PUBLISHABLE_KEY";
+/* ========================================================================= */
+
+/* Real U.S. Census Bureau (TIGER/Line, public domain) 88 Ohio county polygons,
+   ODOT 3-letter codes, centroids, and official county homepages. */
+const OHIO_DATA = {"viewBox":"0 0 600 652","counties":[{"code":"ADA","name":"Adams","url":"https://adamscountyoh.gov/","cx":192.5,"cy":562.1,"d":"M161.4,598.3L161.4,591.3L165.7,531.4L173.9,531.6L204.2,525.3L213.8,525.9L219.5,532.2L220,602.1L214.2,605.1L211.8,598.6L206.6,595L193.1,591.9L185.9,587.1L173.4,590.4L169.1,598.7L161.4,598.3Z"},{"code":"ALL","name":"Allen","url":"https://www.co.allen.oh.us","cx":107.7,"cy":223.9,"d":"M76.4,208.4L107.1,208.1L107.1,200.4L122.5,200.4L122.5,197.9L137.9,197.7L137.9,215.4L137.9,246.2L107.6,246.5L107.6,243.7L92.2,244L92.2,238.9L68.7,239.1L68.7,216.1L76.4,216L76.4,208.4Z"},{"code":"ASD","name":"Ashland","url":"https://www.ashlandcountyoh.us/","cx":353.2,"cy":210.8,"d":"M344.4,172.2L366.5,172.5L366.5,185.2L372.3,185.2L372.8,242.1L359.8,242.1L360.3,259.6L344.4,261.8L344,231.7L338.7,231.7L337.7,217.5L333.4,214.8L333.4,185L331.5,185L331,172.2L344.4,172.2Z"},{"code":"ATB","name":"Ashtabula","url":"https://www.ashtabulacounty.gov/","cx":556.9,"cy":59.5,"d":"M523.1,33.6L536.6,31.2L548.1,26L579.4,15.6L587.5,12L587.5,34.5L587.5,95.9L523.1,95.6L522.7,58.2L523.1,33.6Z"},{"code":"ATH","name":"Athens","url":"https://www.co.athensoh.org","cx":383.4,"cy":476.3,"d":"M350.7,467.5L352.1,451.9L367,453.1L368.5,437.3L383.3,438.2L381.9,454.2L410.3,455.9L409.3,479.1L414.1,482L413.6,487.1L426.6,487.7L426.1,497L422.3,503.2L394.9,501.9L353.6,499.2L354.5,483.5L349.7,483.2L350.7,467.5Z"},{"code":"AUG","name":"Auglaize","url":"https://www.auglaizecounty.org","cx":92.1,"cy":260.8,"d":"M61,239.1L68.7,239.1L92.2,238.9L92.2,244L107.6,243.7L107.6,246.5L137.9,246.2L137.9,264.7L122.5,265.3L121.5,274.5L76.4,274.8L76.4,292.8L63.9,292.9L63.9,297.1L61,296.4L61,239.1Z"},{"code":"BEL","name":"Belmont","url":"https://www.belmontcountyohio.org","cx":525,"cy":356.6,"d":"M491.9,367.9L493.4,329.4L493.8,329L539,331.4L563,331.7L562.5,341.5L558.2,346L559.2,353.6L558.2,364.4L554.9,367.5L555.8,375.3L549.6,373.6L551.5,382.7L547.2,385.7L491.4,382.5L491.9,367.9Z"},{"code":"BRO","name":"Brown","url":"https://www.browncountyohio.gov","cx":139.5,"cy":546.6,"d":"M114.8,575.2L123,490.3L139.8,491.6L138.8,531.3L165.7,531.4L161.4,591.3L161.4,598.3L153.2,596L150.8,588.5L143.6,584.6L142.2,579.4L134.5,575.7L124.9,572.3L114.8,575.2Z"},{"code":"BUT","name":"Butler","url":"https://bcohio.gov","cx":44.8,"cy":457.9,"d":"M12.5,443.3L13,435.3L57.6,435L57.6,431.1L73,431.4L73,439.4L77.3,438.7L76.4,462.5L74.5,483.6L37.5,480.2L36,481.4L12,481.4L12.5,443.3Z"},{"code":"CAR","name":"Carroll","url":"https://www.carrollcountyohio.us","cx":511.4,"cy":257.7,"d":"M480.9,244.9L491,245.1L491.4,232.3L511.6,231.5L534.7,231.7L534.2,246.3L541.9,246.5L541.9,254.1L541.4,261.8L534.2,261.7L533.2,277.2L531.3,284.8L487.1,283.3L488.1,260.2L480.4,259.9L480.9,244.9Z"},{"code":"CHP","name":"Champaign","url":"https://www.co.champaign.oh.us","cx":152.6,"cy":335.2,"d":"M118.6,327L120.1,311.3L150.8,313.7L150.4,316.3L182.1,319L189.3,319.8L188.3,339.8L186.4,357.6L117.2,352.4L118.6,327Z"},{"code":"CLA","name":"Clark","url":"https://www.clarkcountyohio.gov","cx":150.8,"cy":374.1,"d":"M114.8,380.4L117.2,352.4L186.4,357.6L187.3,357.6L176.8,400L169.1,399.3L144.6,394.9L145.1,390.5L129.7,389.5L129.7,386.8L114.8,385.6L114.8,380.4Z"},{"code":"CLE","name":"Clermont","url":"https://clermontcountyohio.gov/","cx":101.4,"cy":526.6,"d":"M86.9,487.4L121.1,490.3L123,490.3L114.8,575.2L93.2,569.2L90.8,565.2L90.8,556.9L89.8,552.4L83.1,542.8L79.3,531.1L81.7,504.3L85,499.2L78.8,495.7L86.9,487.4Z"},{"code":"CLI","name":"Clinton","url":"https://co.clinton.oh.us/","cx":147.6,"cy":462.1,"d":"M121.1,490.3L124.9,435L166.2,438.4L178.7,439.4L176.8,468.5L150.8,488.7L147,495.8L139.8,491.6L123,490.3L121.1,490.3Z"},{"code":"COL","name":"Columbiana","url":"https://www.columbianacounty.org","cx":553.1,"cy":224.4,"d":"M511.6,201L537.1,201.2L537.1,196.1L547.2,196.1L547.2,201.2L587.5,201.2L587.5,209.8L587.5,247.2L578.9,251.3L572.1,251.1L567.8,257L557.3,256.9L557.3,254.4L541.9,254.1L541.9,246.5L534.2,246.3L534.7,231.7L511.6,231.5L511.6,201Z"},{"code":"COS","name":"Coshocton","url":"https://www.coshoctoncounty.net","cx":400.2,"cy":306.3,"d":"M364.6,279.2L428.5,281.3L428,294.3L441,294.7L440,320.5L433.8,320.2L433.8,332.9L427.5,332.6L364.6,330L365.1,317.5L363.2,317.4L364.6,279.2Z"},{"code":"CRA","name":"Crawford","url":"https://www.crawford-co.org","cx":266.4,"cy":210,"d":"M240.7,184.9L275.3,184.9L278.6,184.3L292.6,184.4L292.1,234.4L274.8,234.2L274.8,235.6L240.7,235.9L240.7,184.9Z"},{"code":"CUY","name":"Cuyahoga","url":"https://www.cuyahogacounty.gov/","cx":435.1,"cy":109.2,"d":"M393.9,94.8L405.9,98.9L415.1,96.6L424.7,98L438.6,88.8L452.5,75.8L457.8,72.8L458.3,83.7L471.3,83.7L470.8,122.6L443.4,122.1L447.7,135L431.9,135.1L405.9,135.4L405.9,122.1L393.4,122L393.9,94.8Z"},{"code":"DAR","name":"Darke","url":"https://www.mydarkecountyohio.com","cx":38.9,"cy":335.8,"d":"M13,373.9L13.4,358.4L13.4,336.7L14.4,304.8L14.4,297.4L63.9,297.1L63.9,324.8L64.8,373.5L56.7,373.6L13,373.9Z"},{"code":"DEF","name":"Defiance","url":"https://www.defiance-county.com","cx":56.3,"cy":126.9,"d":"M14.4,108.9L75.9,108.7L91.3,108.6L91.3,154.6L75.9,154.7L75.9,147L60.5,147L60.5,139.2L14.4,139.3L14.4,136.2L14.4,108.9Z"},{"code":"DEL","name":"Delaware","url":"https://www.co.delaware.oh.us","cx":255.1,"cy":310.5,"d":"M222.4,281.5L252.7,283.1L252.7,285.8L265.7,286.4L265.2,296.4L289.7,297.9L289.2,310.7L287.7,337.3L233,334.3L232.5,316.5L222.4,316.5L222.4,281.5Z"},{"code":"ERI","name":"Erie","url":"https://www.eriecounty.oh.gov","cx":304,"cy":118.6,"d":"M291.1,77.8L298.8,75.2L297.8,80.6L291.1,77.8ZM262.3,103.3L280.1,98.6L290.6,99.8L296.4,96.9L307,108.6L314.7,113.5L325.2,116.7L343,108.6L343.5,133.9L276.7,132.8L276.2,108.1L261.8,108.3L262.3,103.3Z"},{"code":"FAI","name":"Fairfield","url":"https://www.co.fairfield.oh.us","cx":305.3,"cy":403.3,"d":"M279.1,395.4L282,390.4L284.9,370L326.2,372.6L327.6,371.5L326.2,388L336.3,388.7L335.3,404.3L340.6,404.6L339.6,420L323.8,418.7L323.3,429.2L307,428.1L306.5,435.9L291.6,435L291.6,437.6L276.7,436.4L279.1,395.4Z"},{"code":"FAY","name":"Fayette","url":"https://www.fayette-co-oh.com","cx":194.7,"cy":436.6,"d":"M168.1,409.1L221.9,412.9L220,444.2L205.6,468.7L176.8,468.5L178.7,439.4L166.2,438.4L168.1,409.1Z"},{"code":"FRA","name":"Franklin","url":"https://www.franklincountyohio.gov","cx":254.6,"cy":364.9,"d":"M228.2,340.4L233,340.6L233,334.3L287.7,337.3L284.9,370L282,390.4L279.1,395.4L222.9,392.3L221.9,373.9L225.3,371.2L222.4,364.6L221.5,350.9L227.2,350.9L228.2,340.4Z"},{"code":"FUL","name":"Fulton","url":"https://www.FultonCountyOH.com","cx":104.4,"cy":78.1,"d":"M68.2,59.8L73.5,59.7L137.9,57.3L137.4,98.1L75.9,98.4L75.9,93.5L71.1,93.5L70.6,75.4L68.7,75.4L68.2,59.8Z"},{"code":"GAL","name":"Gallia","url":"https://www.gallianet.net","cx":347.2,"cy":565.9,"d":"M312.7,562.2L312.7,560.7L328.6,562.2L331.5,528.9L346.4,530.1L346.4,532.7L376.6,534.5L376.1,542.3L370.4,552.9L370.4,563L360.3,570.8L365.1,586.7L366.5,601.9L360.3,606.7L351.2,608.2L341.1,607.8L342,591.9L326.2,590.7L327.1,580.3L324.7,575L311.8,573.8L312.7,562.2Z"},{"code":"GEA","name":"Geauga","url":"https://www.co.geauga.oh.us","cx":499.4,"cy":96,"d":"M471.3,83.7L483.8,83.7L483.8,71.1L509.7,71.1L509.7,58.3L522.7,58.2L523.1,95.6L523.1,122.6L470.8,122.6L471.3,83.7Z"},{"code":"GRE","name":"Greene","url":"https://www.co.greene.oh.us","cx":136.5,"cy":413.6,"d":"M114.8,385.6L129.7,386.8L129.7,389.5L145.1,390.5L144.6,394.9L169.1,399.3L168.1,409.1L166.2,438.4L124.9,435L106.6,433.5L106.6,424.9L109.5,387.8L114.8,385.6Z"},{"code":"GUE","name":"Guernsey","url":"https://www.guernseycounty.org","cx":457.2,"cy":350.2,"d":"M427.5,332.6L433.8,332.9L433.8,320.2L440,320.5L478,321.7L478,329.1L493.4,329.4L491.9,367.9L471.7,368.1L471.7,373.2L461.7,372.7L461.2,377.9L445.8,377.3L445.8,387.7L430.4,387.1L430.9,371.5L425.6,371.4L427.5,332.6Z"},{"code":"HAM","name":"Hamilton","url":"https://www.hamiltoncountyohio.gov/","cx":49.3,"cy":500.7,"d":"M12,481.4L36,481.4L37.5,480.2L74.5,483.6L86.9,484.4L86.9,487.4L78.8,495.7L85,499.2L81.7,504.3L79.3,531.1L64.4,525.3L62.4,514.9L58.6,513.6L54.3,518.3L48,517.6L38.4,521.9L31.2,517.7L24,509.6L20.6,509.3L12,516.5L12,481.4Z"},{"code":"HAN","name":"Hancock","url":"https://www.co.hancock.oh.us","cx":166.6,"cy":183.5,"d":"M137.9,154.3L199.4,154.4L199.4,185.2L194.6,185.2L194.6,192.7L191.7,192.7L191.7,200.4L186.9,200.4L186.9,215.7L137.9,215.4L137.9,197.7L137.9,154.3Z"},{"code":"HAR","name":"Hardin","url":"https://www.co.hardin.oh.us/","cx":167.5,"cy":243.2,"d":"M137.9,215.4L186.9,215.7L189.3,215.7L189.3,236.2L197,236L199.4,238.8L199.8,270.6L185.9,270.9L185.9,270L137.9,265.9L137.9,264.7L137.9,246.2L137.9,215.4Z"},{"code":"HAS","name":"Harrison","url":"https://www.harrisoncountyohio.org","cx":511.2,"cy":307.8,"d":"M478,321.7L478.5,305.9L486.6,306L487.1,283.3L531.3,284.8L541.4,285.1L539,331.4L493.8,329L493.4,329.4L478,329.1L478,321.7Z"},{"code":"HEN","name":"Henry","url":"https://www.henrycountyohio.com","cx":112.7,"cy":125.1,"d":"M75.9,98.4L137.4,98.1L137.4,111L137.9,154.3L91.3,154.6L91.3,108.6L75.9,108.7L75.9,98.4Z"},{"code":"HIG","name":"Highland","url":"https://co.highland.oh.us/","cx":175.2,"cy":502.6,"d":"M139.8,491.6L147,495.8L150.8,488.7L176.8,468.5L205.6,468.7L203.2,488L209.4,491L208.5,500.2L204.2,525.3L173.9,531.6L165.7,531.4L138.8,531.3L139.8,491.6Z"},{"code":"HOC","name":"Hocking","url":"https://www.co.hocking.oh.us","cx":325.4,"cy":447.7,"d":"M290.2,452.7L291.6,437.6L291.6,435L306.5,435.9L307,428.1L323.3,429.2L323.8,418.7L339.6,420L338.7,430.2L354.5,431.3L354,436.2L368.5,437.3L367,453.1L352.1,451.9L350.7,467.5L320.9,465.5L320.4,470L304.6,469L304.6,471.6L289.2,470.3L290.2,452.7Z"},{"code":"HOL","name":"Holmes","url":"https://www.holmescounty.com","cx":398.8,"cy":260.8,"d":"M372.8,242.1L436.2,242.1L436.7,247.8L433.8,248.3L433.8,281.5L428.5,281.3L364.6,279.2L365.6,258.7L360.3,259.6L359.8,242.1L372.8,242.1Z"},{"code":"HUR","name":"Huron","url":"https://www.hccommissioners.com","cx":309.5,"cy":158,"d":"M276.7,132.8L343.5,133.9L344.4,172.2L331,172.2L331.5,185L292.6,184.4L278.6,184.3L277.2,138.9L276.7,132.8Z"},{"code":"JAC","name":"Jackson","url":"https://jacksoncountygovernment.org","cx":306.8,"cy":531.4,"d":"M284.4,505.3L287.3,498.4L302.6,499.5L302.2,501.7L317.5,503.2L317.1,509.6L332.9,510.8L331.5,528.9L328.6,562.2L312.7,560.7L312.7,562.2L302.6,561.5L287.7,560.4L288.7,544.6L281.5,544.1L284.4,505.3Z"},{"code":"JEF","name":"Jefferson","url":"https://www.jeffersoncountyoh.com","cx":555.5,"cy":291.6,"d":"M541.9,254.1L557.3,254.4L557.3,256.9L567.8,257L573.1,265.3L577.4,278L573.1,290.1L576,294.4L577,303L574.5,312.8L569.7,316.3L565.9,326.7L563,331.7L539,331.4L541.4,285.1L531.3,284.8L533.2,277.2L534.2,261.7L541.4,261.8L541.9,254.1Z"},{"code":"KNO","name":"Knox","url":"https://www.knoxcountyohio.org","cx":332.8,"cy":289.2,"d":"M289.7,297.9L303.1,298.8L303.6,262.7L306,262.7L339.2,262.6L344.4,261.8L360.3,259.6L365.6,258.7L364.6,279.2L363.2,317.4L325.7,316.2L325.7,312.8L289.2,310.7L289.7,297.9Z"},{"code":"LAK","name":"Lake","url":"https://www.lakecountyohio.gov","cx":491.7,"cy":61.4,"d":"M457.8,72.8L464.1,65.6L485.2,50.2L490,50L508.3,40.2L523.1,33.6L522.7,58.2L509.7,58.3L509.7,71.1L483.8,71.1L483.8,83.7L471.3,83.7L458.3,83.7L457.8,72.8Z"},{"code":"LAW","name":"Lawrence","url":"https://www.lawrencecountyohio.org","cx":317.7,"cy":605.2,"d":"M280.5,610.4L290.6,605.7L286.8,597.4L287.3,591.2L295,591.6L296.4,578.8L300.7,579.3L302.6,561.5L312.7,562.2L311.8,573.8L324.7,575L327.1,580.3L326.2,590.7L342,591.9L341.1,607.8L351.2,608.2L348.8,624.4L346.4,631.8L335.3,633.4L321.4,638.4L315.6,639.8L309.8,636.5L307,626.8L300.2,621.8L292.6,612.6L280.5,610.4Z"},{"code":"LIC","name":"Licking","url":"https://www.lcounty.com","cx":324.9,"cy":343.3,"d":"M287.7,337.3L289.2,310.7L325.7,312.8L325.7,316.2L363.2,317.4L365.1,317.5L364.6,330L362.7,368.1L358.4,367.9L358.4,374.5L333.4,373L327.6,371.5L326.2,372.6L284.9,370L287.7,337.3Z"},{"code":"LOG","name":"Logan","url":"https://www.co.logan.oh.us","cx":153.2,"cy":291.1,"d":"M121.5,274.5L122.5,265.3L137.9,264.7L137.9,265.9L185.9,270L185.9,270.9L182.1,319L150.4,316.3L150.8,313.7L120.1,311.3L121.5,304.4L121.5,274.5Z"},{"code":"LOR","name":"Lorain","url":"https://www.loraincounty.us","cx":369.3,"cy":131.9,"d":"M343,108.6L355.5,107.5L363.7,102.2L388.2,93.2L393.9,94.8L393.4,122L405.9,122.1L405.9,135.4L393.4,135.4L393,148.7L380,148.7L379.5,159.7L367,159.7L366.5,172.5L344.4,172.2L343.5,133.9L343,108.6Z"},{"code":"LUC","name":"Lucas","url":"https://www.co.lucas.oh.us/","cx":168,"cy":74.7,"d":"M137.4,98.1L137.9,57.3L153.7,56.7L195,55L195.5,58.9L205.6,63.1L211.8,60.6L224.3,70.4L233.5,74.3L199.8,75.1L179.2,75.4L173.9,83.5L161.4,90.9L160.4,97.2L155.6,101.9L137.4,111L137.4,98.1Z"},{"code":"MAD","name":"Madison","url":"https://www.co.madison.oh.us","cx":202.1,"cy":377.9,"d":"M169.1,399.3L176.8,400L187.3,357.6L186.4,357.6L188.3,339.8L228.2,340.4L227.2,350.9L221.5,350.9L222.4,364.6L225.3,371.2L221.9,373.9L222.9,392.3L221.9,412.9L168.1,409.1L169.1,399.3Z"},{"code":"MAH","name":"Mahoning","url":"https://www.mahoningcountyoh.gov","cx":553.1,"cy":181.2,"d":"M511.6,185.8L523.1,186L523.1,160.2L587.5,160.3L587.5,161.8L587.5,201.2L547.2,201.2L547.2,196.1L537.1,196.1L537.1,201.2L511.6,201L511.6,185.8Z"},{"code":"MAR","name":"Marion","url":"https://www.co.marion.oh.us","cx":234.3,"cy":256.2,"d":"M199.4,238.8L214.7,238.8L214.7,236L240.7,235.9L274.8,235.6L274.3,245.8L261.3,247.7L261.3,273.2L253.6,274.2L252.7,283.1L222.4,281.5L222.4,270.3L199.8,270.6L199.4,238.8Z"},{"code":"MED","name":"Medina","url":"https://www.co.medina.oh.us","cx":403.1,"cy":163.1,"d":"M366.5,172.5L367,159.7L379.5,159.7L380,148.7L393,148.7L393.4,135.4L405.9,135.4L431.9,135.1L431.4,185.8L372.3,185.2L366.5,185.2L366.5,172.5Z"},{"code":"MEG","name":"Meigs","url":"https://www.meigscountyohio.com/","cx":386.1,"cy":520.5,"d":"M346.4,530.1L348.3,498.9L353.6,499.2L394.9,501.9L422.3,503.2L423.2,518.2L414.6,520.6L416,527.1L420.8,531.4L418.9,548.2L414.6,544.4L410.3,547.4L408.8,553.8L401.6,556.3L399.2,552.3L403,548L397.3,536.1L392,536L385.8,529.9L376.1,542.3L376.6,534.5L346.4,532.7L346.4,530.1Z"},{"code":"MER","name":"Mercer","url":"https://www.mercercountyohio.org","cx":37.7,"cy":264.4,"d":"M14.4,258.8L14.4,231.5L61,231.5L61,239.1L61,296.4L63.9,297.1L14.4,297.4L14.4,258.8Z"},{"code":"MIA","name":"Miami","url":"https://www.co.miami.oh.us","cx":91.2,"cy":349.8,"d":"M63.9,324.8L92.7,324.3L118.6,327L117.2,352.4L114.8,380.4L100.9,379.5L100.9,372.9L64.8,373.5L63.9,324.8Z"},{"code":"MOE","name":"Monroe","url":"https://www.monroecountyohio.net/","cx":512.3,"cy":407.2,"d":"M491.4,382.5L547.2,385.7L546.7,394.8L540.9,402L545.7,408.3L541.4,413.5L539.5,426L530.8,428.4L518.3,440.2L518.3,434.4L490.5,433.2L485.7,428.6L485.7,410.8L480.9,410.8L481.4,382.2L491.4,382.5Z"},{"code":"MOT","name":"Montgomery","url":"https://www.mcohio.org/","cx":82.8,"cy":402.5,"d":"M56.7,373.6L64.8,373.5L100.9,372.9L100.9,379.5L114.8,380.4L114.8,385.6L109.5,387.8L106.6,424.9L106.6,433.5L73,431.4L57.6,431.1L56.7,373.6Z"},{"code":"MRG","name":"Morgan","url":"https://www.morgancounty-oh.gov/","cx":409.2,"cy":426,"d":"M379.5,399.6L429.9,402.3L437.6,402.6L437.2,418.1L444.8,418.4L444.8,431.9L427.5,432.5L426.6,441.7L429,441.7L428.5,450.6L413.1,448.2L410.3,455.9L381.9,454.2L383.3,438.2L386.2,407.7L379,407.1L379.5,399.6Z"},{"code":"MRW","name":"Morrow","url":"https://www.morrowcountyohio.gov","cx":283.3,"cy":267.2,"d":"M252.7,283.1L253.6,274.2L261.3,273.2L261.3,247.7L274.3,245.8L274.8,235.6L274.8,234.2L292.1,234.4L305.5,234.8L306,262.7L303.6,262.7L303.1,298.8L289.7,297.9L265.2,296.4L265.7,286.4L252.7,285.8L252.7,283.1Z"},{"code":"MUS","name":"Muskingum","url":"https://www.muskingumcounty.org","cx":396.9,"cy":365.4,"d":"M364.6,330L427.5,332.6L425.6,371.4L430.9,371.5L430.4,387.1L429.9,402.3L379.5,399.6L380,391.6L366.5,390.8L368,375.3L358.4,374.5L358.4,367.9L362.7,368.1L364.6,330Z"},{"code":"NOB","name":"Noble","url":"https://noblecountyohio.gov/","cx":462.3,"cy":400.5,"d":"M430.4,387.1L445.8,387.7L445.8,377.3L461.2,377.9L461.7,372.7L471.7,373.2L471.7,368.1L491.9,367.9L491.4,382.5L481.4,382.2L480.9,410.8L485.7,410.8L485.7,428.6L485.2,431L470.3,429.3L467.9,424.2L460.2,421.5L460.2,432.5L444.8,431.9L444.8,418.4L437.2,418.1L437.6,402.6L429.9,402.3L430.4,387.1Z"},{"code":"OTT","name":"Ottawa","url":"https://www.co.ottawa.oh.us/","cx":239.5,"cy":90.5,"d":"M276.7,70.1L279.6,56.5L284.9,61.8L283.4,67.1L276.7,73.4L276.7,70.1ZM199.8,75.1L233.5,74.3L246.9,79.1L255.6,89.1L264.7,93.5L273.3,90L274.3,82.5L277.7,80.5L284.4,88.8L293.5,88.5L296.4,96.9L290.6,99.8L280.1,98.6L262.3,103.3L210.4,103.4L210.4,95.7L200.3,95.9L199.8,75.1Z"},{"code":"PAU","name":"Paulding","url":"https://www.pauldingcountyoh.com","cx":44.1,"cy":163.3,"d":"M14.4,139.3L60.5,139.2L60.5,147L75.9,147L75.9,154.7L75.9,185.3L68.2,185.5L14.4,185.7L14.4,139.3Z"},{"code":"PER","name":"Perry","url":"https://www.perrycountyohio.net/","cx":357.8,"cy":405.4,"d":"M327.6,371.5L333.4,373L358.4,374.5L368,375.3L366.5,390.8L380,391.6L379.5,399.6L379,407.1L386.2,407.7L383.3,438.2L368.5,437.3L354,436.2L354.5,431.3L338.7,430.2L339.6,420L340.6,404.6L335.3,404.3L336.3,388.7L326.2,388L327.6,371.5Z"},{"code":"PIC","name":"Pickaway","url":"https://www.pickaway.org","cx":252.4,"cy":422.3,"d":"M221.9,412.9L222.9,392.3L279.1,395.4L276.7,436.4L291.6,437.6L290.2,452.7L256,450.7L256.5,446.1L220,444.2L221.9,412.9Z"},{"code":"PIK","name":"Pike","url":"https://www.pikecountyohcommissioners.gov/","cx":246.8,"cy":521.4,"d":"M208.5,500.2L284.4,505.3L281.5,544.1L255.6,542.6L227.2,542L226.7,536.4L219.5,532.2L213.8,525.9L204.2,525.3L208.5,500.2Z"},{"code":"POR","name":"Portage","url":"https://www.portagecounty-oh.gov/","cx":497,"cy":154.2,"d":"M470.8,122.6L523.1,122.6L523.1,160.2L523.1,186L511.6,185.8L470.8,185.8L470.8,122.6Z"},{"code":"PRE","name":"Preble","url":"https://www.prebco.org","cx":35.1,"cy":404.6,"d":"M13,407.4L13,373.9L56.7,373.6L57.6,431.1L57.6,435L13,435.3L13,407.4Z"},{"code":"PUT","name":"Putnam","url":"https://www.putnamcountyohio.gov","cx":104.2,"cy":179.8,"d":"M68.2,185.5L75.9,185.3L75.9,154.7L91.3,154.6L137.9,154.3L137.9,197.7L122.5,197.9L122.5,200.4L107.1,200.4L107.1,208.1L76.4,208.4L76.4,200.7L68.7,200.7L68.2,185.5Z"},{"code":"RIC","name":"Richland","url":"https://www.richlandcountyoh.us","cx":317.6,"cy":223.2,"d":"M292.6,184.4L331.5,185L333.4,185L333.4,214.8L337.7,217.5L338.7,231.7L344,231.7L344.4,261.8L339.2,262.6L306,262.7L305.5,234.8L292.1,234.4L292.6,184.4Z"},{"code":"ROS","name":"Ross","url":"https://www.pickawayross.com/Default.aspx","cx":247.9,"cy":475.6,"d":"M205.6,468.7L220,444.2L256.5,446.1L256,450.7L290.2,452.7L289.2,470.3L287.3,498.4L284.4,505.3L208.5,500.2L209.4,491L203.2,488L205.6,468.7Z"},{"code":"SAN","name":"Sandusky","url":"https://www.sanduskycounty.org","cx":236.3,"cy":121,"d":"M200.3,95.9L210.4,95.7L210.4,103.4L262.3,103.3L261.8,108.3L276.2,108.1L276.7,132.8L277.2,138.9L245.5,138.6L222.4,139.3L199.4,139.2L200.3,95.9Z"},{"code":"SCI","name":"Scioto","url":"https://www.sciotocountyohio.com","cx":256.7,"cy":569.4,"d":"M219.5,532.2L226.7,536.4L227.2,542L255.6,542.6L281.5,544.1L288.7,544.6L287.7,560.4L302.6,561.5L300.7,579.3L296.4,578.8L295,591.6L287.3,591.2L286.8,597.4L290.6,605.7L280.5,610.4L276.2,606.1L271.9,589.4L273.3,582.7L270,577.8L259.9,582.6L252.7,582.6L249.8,586.7L239.7,593.6L237.3,600.2L220,602.1L219.5,532.2Z"},{"code":"SEN","name":"Seneca","url":"https://www.senecacounty.com","cx":238.7,"cy":162,"d":"M199.4,154.4L199.4,139.2L222.4,139.3L245.5,138.6L277.2,138.9L278.6,184.3L275.3,184.9L240.7,184.9L199.4,185.2L199.4,154.4Z"},{"code":"SHE","name":"Shelby","url":"https://co.shelby.oh.us","cx":94.5,"cy":301,"d":"M63.9,297.1L63.9,292.9L76.4,292.8L76.4,274.8L121.5,274.5L121.5,304.4L120.1,311.3L118.6,327L92.7,324.3L63.9,324.8L63.9,297.1Z"},{"code":"STA","name":"Stark","url":"https://www.co.stark.oh.us","cx":474.3,"cy":216.4,"d":"M436.2,242.1L436.7,198.8L466.9,200.1L467.4,185.8L470.8,185.8L511.6,185.8L511.6,201L511.6,231.5L491.4,232.3L491,245.1L480.9,244.9L460.7,244.2L436.7,247.8L436.2,242.1Z"},{"code":"SUM","name":"Summit","url":"https://co.summitoh.net","cx":452.2,"cy":161.6,"d":"M431.9,135.1L447.7,135L443.4,122.1L470.8,122.6L470.8,185.8L467.4,185.8L466.9,200.1L436.7,198.8L436.7,185.8L431.4,185.8L431.9,135.1Z"},{"code":"TRU","name":"Trumbull","url":"https://www.co.trumbull.oh.us","cx":555.4,"cy":128,"d":"M523.1,122.6L523.1,95.6L587.5,95.9L587.5,97.8L588,147L587.5,160.3L523.1,160.2L523.1,122.6Z"},{"code":"TUS","name":"Tuscarawas","url":"https://www.co.tuscarawas.oh.us","cx":459.9,"cy":281.8,"d":"M428.5,281.3L433.8,281.5L433.8,248.3L436.7,247.8L460.7,244.2L480.9,244.9L480.4,259.9L488.1,260.2L487.1,283.3L486.6,306L478.5,305.9L478,321.7L440,320.5L441,294.7L428,294.3L428.5,281.3Z"},{"code":"UNI","name":"Union","url":"https://www.co.union.oh.us","cx":206,"cy":306.8,"d":"M185.9,270.9L199.8,270.6L222.4,270.3L222.4,281.5L222.4,316.5L232.5,316.5L233,334.3L233,340.6L228.2,340.4L188.3,339.8L189.3,319.8L182.1,319L185.9,270.9Z"},{"code":"VAN","name":"Van Wert","url":"https://www.vanwertcounty.org","cx":43.4,"cy":209.2,"d":"M14.4,185.7L68.2,185.5L68.7,200.7L76.4,200.7L76.4,208.4L76.4,216L68.7,216.1L68.7,239.1L61,239.1L61,231.5L14.4,231.5L14.4,197.3L14.4,185.7Z"},{"code":"VIN","name":"Vinton","url":"https://co.vinton.oh.us","cx":324.5,"cy":490.9,"d":"M289.2,470.3L304.6,471.6L304.6,469L320.4,470L320.9,465.5L350.7,467.5L349.7,483.2L354.5,483.5L353.6,499.2L348.3,498.9L346.4,530.1L331.5,528.9L332.9,510.8L317.1,509.6L317.5,503.2L302.2,501.7L302.6,499.5L287.3,498.4L289.2,470.3Z"},{"code":"WAR","name":"Warren","url":"https://co.warren.oh.us","cx":99.6,"cy":460.1,"d":"M73,431.4L106.6,433.5L124.9,435L121.1,490.3L86.9,487.4L86.9,484.4L74.5,483.6L76.4,462.5L77.3,438.7L73,439.4L73,431.4Z"},{"code":"WAS","name":"Washington","url":"https://www.washingtongov.org/","cx":457,"cy":455.1,"d":"M410.3,455.9L413.1,448.2L428.5,450.6L429,441.7L426.6,441.7L427.5,432.5L444.8,431.9L460.2,432.5L460.2,421.5L467.9,424.2L470.3,429.3L485.2,431L485.7,428.6L490.5,433.2L518.3,434.4L518.3,440.2L509.7,449.4L507.3,454.7L500.6,457.8L495.3,466L487.1,467.2L473.7,474.9L465,463.3L460.7,464L448.7,475.5L447.2,488L432.4,486.9L430.9,495.2L426.1,497L426.6,487.7L413.6,487.1L414.1,482L409.3,479.1L410.3,455.9Z"},{"code":"WAY","name":"Wayne","url":"https://www.wayneohio.org/","cx":404.5,"cy":213.7,"d":"M372.3,185.2L431.4,185.8L436.7,185.8L436.7,198.8L436.2,242.1L372.8,242.1L372.3,185.2Z"},{"code":"WIL","name":"Williams","url":"https://www.co.williams.oh.us","cx":43.1,"cy":85.4,"d":"M13.9,61.5L68.2,59.8L68.7,75.4L70.6,75.4L71.1,93.5L75.9,93.5L75.9,98.4L75.9,108.7L14.4,108.9L13.9,90.6L13.9,61.5Z"},{"code":"WOO","name":"Wood","url":"https://www.co.wood.oh.us","cx":172.2,"cy":120.3,"d":"M137.4,111L155.6,101.9L160.4,97.2L161.4,90.9L173.9,83.5L179.2,75.4L199.8,75.1L200.3,95.9L199.4,139.2L199.4,154.4L137.9,154.3L137.4,111Z"},{"code":"WYA","name":"Wyandot","url":"https://www.co.wyandot.oh.us","cx":215,"cy":211.4,"d":"M199.4,185.2L240.7,184.9L240.7,235.9L214.7,236L214.7,238.8L199.4,238.8L197,236L189.3,236.2L189.3,215.7L186.9,215.7L186.9,200.4L191.7,200.4L191.7,192.7L194.6,192.7L194.6,185.2L199.4,185.2Z"}]};
+
+const COUNTY_BY_CODE = Object.create(null);
+const COUNTY_BY_NAME = Object.create(null);
+OHIO_DATA.counties.forEach(c => {
+  COUNTY_BY_CODE[c.code] = c;
+  COUNTY_BY_NAME[c.name.toLowerCase()] = c;
+});
+
+const MARKS = { 1: "X", 2: "O" };
+const CONFIG_CACHE_KEY = "ttt2_config_v1";
+const CLIENT_ID_KEY    = "ttt2_client_id";
+const GUEST_LOCK_PFX   = "ttt2_guest_choice_";
+
+const DEFAULT_CONFIG = {
+  version: 0,
+  move_cooldown_sec: 30,
+  chat_cooldown_ms: 500,
+  chat_user_cooldown_ms: 1500,
+  chat_paused: false,
+  maintenance_mode: false,
+  triple_crown_keep_mode: "any_win",
+  theme: { bg: "#DCC9A8", ink: "#141215", accent: "#BA0C2F" },
+  texts: {
+    title: "tic-tac-ohio",
+    subtitle: "The game only Ohioans can play.",
+    tab_play: "Play",
+    tab_archive: "Archive",
+    tab_map: "Map",
+    tab_chat: "Chat",
+    tab_about: "About",
+    check_btn: "Check if I'm in Ohio",
+    ohio_found: "{county} County, Ohio — {city}",
+    not_ohio: "You're not in Ohio — you're in {place}.",
+    guest_welcome: "Welcome, {guest}! Choose an Ohio county to play for:",
+    guest_banner_prefix: "Guest region:",
+    rules: "Whoever taps a square first gets it. First come, first served. You're competing with all of Ohio. The timer resets every {sec} seconds.",
+    placed_msg: "You placed [{code}]",
+    triple_crown_msg: "TRIPLE CROWN! {county} County UNLOCKED {emoji}!",
+    win_suffix: "wins!",
+    win_suffix_plural: "win!",
+    draw_msg: "A draw — nobody takes it.",
+    next_board_msg: "Next board opens in {sec}s",
+    open_msg: "Open — tap a square",
+    opens_in_msg: "Opens in {sec}s",
+    next_mark_label: "Next mark:",
+    chat_btn: "Post",
+    chat_slow_note: "This chat is in slow mode. Go ahead and keep pressing Post until your message goes through. Yup, back in my day we used to have to left-click 100 times or more for our messages to go through.",
+    chat_paused_msg: "Chat is paused right now.",
+    maintenance_msg: "Closed for maintenance. Check back soon.",
+    about_location: "Location services courtesy of",
+    about_map: "Map:"
+  },
+  affirmations: ["Nice move.", "Locked it in.", "First to the punch."],
+  negatives: [
+    "Nope, didn't get it.","No way.","Not happening.","Not in a million years.",
+    "No can do.","Nah.","Nope.","Pass.","Hard pass.",
+    "You did it! (Just kidding, you missed again.)","I'm afraid not.","Thanks, but no thanks."
+  ],
+  win_lines: ["Ohio has spoken.", "Board claimed.", "Victory for the Buckeye State."],
+  emojis: [
+    {id:"x",glyph:"X",active:true,unlockable:false},{id:"o",glyph:"O",active:true,unlockable:false},
+    {id:"trophy",glyph:"🏆",active:true,unlockable:false},{id:"medal",glyph:"🥇",active:true,unlockable:false},
+    {id:"swords",glyph:"⚔️",active:true,unlockable:false},{id:"brain",glyph:"🧠",active:true,unlockable:false},
+    {id:"cat",glyph:"🐈",active:true,unlockable:false},{id:"clown",glyph:"🤡",active:true,unlockable:false},
+    {id:"skull",glyph:"💀",active:true,unlockable:false},{id:"trash",glyph:"🗑️",active:true,unlockable:false},
+    {id:"yawn",glyph:"🥱",active:true,unlockable:false},{id:"sob",glyph:"😭",active:true,unlockable:false},
+    {id:"salt",glyph:"🧂",active:true,unlockable:false},{id:"chart",glyph:"📉",active:true,unlockable:false},
+    {id:"headstone",glyph:"🪦",active:true,unlockable:false},{id:"pinch",glyph:"🤏",active:true,unlockable:false},
+    {id:"shush",glyph:"🤫",active:true,unlockable:false},{id:"flag",glyph:"🚩",active:true,unlockable:false},
+    {id:"point",glyph:"🫵",active:true,unlockable:false},{id:"pregman",glyph:"🫃",active:true,unlockable:true}
+  ],
+  guest_regions: [],
+  footer_html: ""
+};
+
+const SETUP_LS_KEY = "ttt2_sb_override";
+function getActiveSupabaseCreds() {
+  if (!SUPABASE_URL.includes("YOUR_PROJECT_ID") && !SUPABASE_KEY.includes("YOUR_SUPABASE_PUBLISHABLE_KEY")) {
+    return { url: SUPABASE_URL, key: SUPABASE_KEY, configured: true };
+  }
+  try {
+    const o = JSON.parse(localStorage.getItem(SETUP_LS_KEY) || "null");
+    if (o && o.url && o.key) return { url: o.url, key: o.key, configured: false, overridden: true };
+  } catch {}
+  return { url: SUPABASE_URL, key: SUPABASE_KEY, configured: false, overridden: false };
+}
+let SB_CREDS = getActiveSupabaseCreds();
+let sb = (window.__TTT_SB_MOCK__ || (SB_CREDS.configured || SB_CREDS.overridden ? supabase.createClient(SB_CREDS.url, SB_CREDS.key) : null));
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+
+function getClientId() {
+  let id = localStorage.getItem(CLIENT_ID_KEY);
+  if (!id || id.length < 16) {
+    const arr = new Uint8Array(16);
+    crypto.getRandomValues(arr);
+    id = Array.from(arr, b => b.toString(16).padStart(2, "0")).join("");
+    localStorage.setItem(CLIENT_ID_KEY, id);
+  }
+  return id;
+}
+
+/* ============================ APP STATE ============================ */
+let CFG = structuredClone(DEFAULT_CONFIG);
+let MODE = "play";
+let LIVE = null;        // current game object
+let POWERUP = { county_code: null, granted_by_game_id: null, expires_after_game_id: null };
+let CLOCK_OFFSET = 0;   // server_now - Date.now()
+let DRAWN_KEY = "";
+let tickTimer = null, pollTimer = null, chatPollTimer = null;
+
+// Location state
+let GEO = null;         // { inOhio, countyCode, countyName, city, region, regionCode, country, countryCode, guestMatch }
+let SHUFFLED_COUNTIES = null;
+
+// Taunt state ("Hard pass." ALWAYS follows "Pass.")
+let forceHardPass = false;
+let tapFadeTimer = null;
+let chatFadeTimer = null;
+
+// Triple Crown 30s claim state (only present in the exact winning browser)
+let TC_CLAIM = null;    // { gameId, token, expiresAtMs, countyCode }
+
+// Archive state
+let ARCH_STATIC_INDEX = null; // { days: ["YYYY-MM-DD", ...] }
+let ARCH_DATES = [];
+const ARCH_DAY_CACHE = new Map();
+let lastArchFetchAt = 0;
+
+// Map state
+let MAP_STATS = null;
+let SELECTED_COUNTY = null;
+
+// Chat state
+let CHAT_SEQ = -1;
+let CHAT_MSGS = [];
+let CHAT_PAUSED = false;
+
+/* ============================ TIME / FORMAT HELPERS ============================ */
+const serverNow = () => Date.now() + CLOCK_OFFSET;
+function secsLeftFor(tsIso) {
+  if (!tsIso) return 0;
+  const target = new Date(tsIso).getTime() + (CFG.move_cooldown_sec || 30) * 1000;
+  return Math.max(0, Math.ceil((target - serverNow()) / 1000));
+}
+function nowETIsoLocal() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+  }).formatToParts(new Date(serverNow()));
+  const m = Object.fromEntries(parts.map(p => [p.type, p.value]));
+  return `${m.year}-${m.month}-${m.day}T${m.hour}:${m.minute}:${m.second}`;
+}
+function fmtTpl(key, vars = {}) {
+  let s = (CFG.texts && CFG.texts[key]) ?? DEFAULT_CONFIG.texts[key] ?? "";
+  for (const [k, v] of Object.entries(vars)) s = s.replaceAll("{" + k + "}", String(v ?? ""));
+  return s;
+}
+function renderGlyphSpan(g) {
+  if (!g) return " ";
+  const plain = (g === "X" || g === "O");
+  return `<span class="${plain ? "emo-plain" : "emo"}">${esc(g)}</span>`;
+}
+function renderEmojiString(str) {
+  if (!str) return "";
+  const segs = (typeof Intl !== "undefined" && Intl.Segmenter)
+    ? [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(str)].map(s => s.segment)
+    : [...str];
+  return segs.map(ch => ch === " " ? " " : renderGlyphSpan(ch)).join("");
+}
+function pickNegative() {
+  const list = Array.isArray(CFG.negatives) && CFG.negatives.length ? CFG.negatives : DEFAULT_CONFIG.negatives;
+  if (forceHardPass) {
+    forceHardPass = false;
+    const hp = list.find(x => /^hard pass.?$/i.test(x.trim()));
+    if (hp) return hp;
+  }
+  const pool = list.filter(x => !/^hard pass.?$/i.test(x.trim()));
+  const chosen = (pool.length ? pool : list)[Math.floor(Math.random() * (pool.length ? pool.length : list.length))];
+  if (/^pass.?$/i.test(chosen.trim())) forceHardPass = true;
+  return chosen;
+}
+function showFeedback(elId, text, kind, timerRefSetter, prevTimer) {
+  const el = $(elId);
+  clearTimeout(prevTimer);
+  el.classList.remove("faded", "ok", "err");
+  el.textContent = text;
+  if (kind) el.classList.add(kind);
+  // Trigger reflow so rapid re-taps restart visibility cleanly
+  void el.offsetWidth;
+  timerRefSetter(setTimeout(() => el.classList.add("faded"), 5000));
+}
+function showTapFeedback(text, kind) {
+  showFeedback("#tap-feedback", text, kind, t => { tapFadeTimer = t; }, tapFadeTimer);
+}
+function showChatFeedback(text, kind) {
+  showFeedback("#chat-feedback", text, kind, t => { chatFadeTimer = t; }, chatFadeTimer);
+}
+
+/* ============================ ACTIVE GUEST REGIONS ============================ */
+function activeGuestRegions() {
+  const nowEt = nowETIsoLocal().slice(0, 16); // YYYY-MM-DDTHH:MM
+  return (CFG.guest_regions || []).filter(g => g.start_et && g.end_et && nowEt >= g.start_et && nowEt <= g.end_et);
+}
+function matchGuestRegion(loc) {
+  const act = activeGuestRegions();
+  if (!act.length || !loc) return null;
+  const lc = s => String(s || "").trim().toLowerCase();
+  for (const g of act) {
+    if (g.kind === "country" && lc(g.country_code) === lc(loc.countryCode)) return g;
+    if (g.kind === "region" && lc(g.country_code) === lc(loc.countryCode)) {
+      if (lc(g.region_name) === lc(loc.region) || (g.region_code && lc(g.region_code) === lc(loc.regionCode))) return g;
+    }
+    if (g.kind === "city" && lc(g.country_code) === lc(loc.countryCode) && lc(g.city_name) === lc(loc.city)) {
+      if (!g.region_name || lc(g.region_name) === lc(loc.region)) return g;
+    }
+  }
+  return null;
+}
+
+/* ============================ CONFIG LOADING & THEME ============================ */
+function applyConfig() {
+  const t = CFG.theme || DEFAULT_CONFIG.theme;
+  document.documentElement.style.setProperty("--bg", t.bg || "#DCC9A8");
+  document.documentElement.style.setProperty("--ink", t.ink || "#141215");
+  document.documentElement.style.setProperty("--accent", t.accent || "#BA0C2F");
+
+  const title = fmtTpl("title");
+  document.title = title;
+  $("#site-title").textContent = title;
+  $("#site-subtitle").textContent = fmtTpl("subtitle");
+  $("#tab-play").textContent = fmtTpl("tab_play");
+  $("#tab-archive").textContent = fmtTpl("tab_archive");
+  $("#tab-map").textContent = fmtTpl("tab_map");
+  $("#tab-chat").textContent = fmtTpl("tab_chat");
+  $("#tab-about").textContent = fmtTpl("tab_about");
+  $("#check-ohio-btn").textContent = fmtTpl("check_btn");
+  $("#chat-send-btn").textContent = fmtTpl("chat_btn");
+  $("#chat-slow-note").textContent = fmtTpl("chat_slow_note");
+  $("#rules-text").textContent = fmtTpl("rules", { sec: CFG.move_cooldown_sec || 30 });
+
+  // Active guest region banner below header (hidden unless active!)
+  const activeGuests = activeGuestRegions();
+  const gb = $("#guest-banner");
+  if (activeGuests.length && !CFG.maintenance_mode) {
+    const mainLines = activeGuests.map(g => g.banner_text).filter(Boolean);
+    const customLines = activeGuests.map(g => g.custom_text).filter(Boolean);
+    $("#gb-main").textContent = mainLines.join(" · ");
+    $("#gb-custom").textContent = customLines.join(" · ");
+    gb.style.display = (mainLines.length || customLines.length) ? "block" : "none";
+  } else {
+    gb.style.display = "none";
+  }
+
+  // Maintenance mode
+  const maint = !!CFG.maintenance_mode;
+  $("#maint-screen").style.display = maint ? "block" : "none";
+  $("#maint-screen").textContent = fmtTpl("maintenance_msg");
+  $("#tabs").style.display = maint ? "none" : "flex";
+  $("#app-main").style.display = maint ? "none" : "flex";
+
+  // About tab content (no "About" heading; hyperlinks + dynamic color hexes with no labels)
+  $("#about-location-line").innerHTML =
+    `${esc(fmtTpl("about_location"))} <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener noreferrer">BigDataCloud</a>`;
+  $("#about-map-line").innerHTML =
+    `${esc(fmtTpl("about_map"))} <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html" target="_blank" rel="noopener noreferrer">U.S. Census Bureau</a>`;
+  const hexes = [t.bg, t.ink, t.accent].filter(Boolean).map(h => h.toUpperCase());
+  $("#about-colors").innerHTML = hexes.map(h => `<div>${esc(h)}</div>`).join("");
+
+  // Footer HTML (shown on every tab & maintenance screen)
+  const ft = $("#custom-footer");
+  if (CFG.footer_html && CFG.footer_html.trim()) {
+    ft.innerHTML = CFG.footer_html;
+    ft.style.display = "block";
+  } else {
+    ft.innerHTML = "";
+    ft.style.display = "none";
+  }
+
+  rebuildChatEmojiDropdowns();
+}
+
+async function loadConfig(force = false) {
+  if (!force) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(CONFIG_CACHE_KEY) || "null");
+      if (cached && cached.texts) { CFG = { ...DEFAULT_CONFIG, ...cached, texts: { ...DEFAULT_CONFIG.texts, ...cached.texts } }; applyConfig(); }
+    } catch {}
+  }
+  try {
+    const { data, error } = await sb.from("site_config").select("*").eq("id", 1).maybeSingle();
+    if (!error && data) {
+      CFG = { ...DEFAULT_CONFIG, ...data, texts: { ...DEFAULT_CONFIG.texts, ...(data.texts || {}) }, theme: { ...DEFAULT_CONFIG.theme, ...(data.theme || {}) } };
+      try { localStorage.setItem(CONFIG_CACHE_KEY, JSON.stringify(CFG)); } catch {}
+      applyConfig();
+    }
+  } catch {}
+}
+
+/* ============================ LOCATION (BigDataCloud + 88 Ohio Counties) ============================ */
+function parseOhioCountyFromBDC(j) {
+  const admin = (j.localityInfo && Array.isArray(j.localityInfo.administrative)) ? j.localityInfo.administrative : [];
+  for (const item of admin) {
+    const raw = String(item.name || "");
+    const clean = raw.replace(/\s+County$/i, "").trim().toLowerCase();
+    if (COUNTY_BY_NAME[clean]) return COUNTY_BY_NAME[clean];
+  }
+  return null;
+}
+
+async function checkIfInOhio() {
+  $("#geostatus").textContent = "Checking location...";
+  try {
+    const pos = await new Promise((res, rej) =>
+      navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 })
+    );
+    const { latitude, longitude } = pos.coords;
+    const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`);
+    const j = await r.json();
+    const countryCode = j.countryCode || "";
+    const country = j.countryName || countryCode || "";
+    const region = j.principalSubdivision || "";
+    const subCode = j.principalSubdivisionCode || "";
+    const regionCode = subCode.includes("-") ? subCode.split("-").slice(1).join("-") : subCode;
+    const city = j.city || j.locality || "";
+
+    const isOhio = (countryCode.toUpperCase() === "US" && (subCode.toUpperCase() === "US-OH" || region.toLowerCase() === "ohio"));
+    const county = isOhio ? parseOhioCountyFromBDC(j) : null;
+
+    if (isOhio && county) {
+      GEO = { inOhio: true, countyCode: county.code, countyName: county.name, city: city || county.name + " County", region, regionCode, country, countryCode, guestMatch: null };
+    } else {
+      const gm = matchGuestRegion({ city, region, regionCode, country, countryCode });
+      let lockedCode = null;
+      if (gm) {
+        const saved = localStorage.getItem(GUEST_LOCK_PFX + gm.id);
+        if (saved && COUNTY_BY_CODE[saved]) lockedCode = saved;
+      }
+      GEO = {
+        inOhio: false,
+        countyCode: lockedCode,
+        countyName: lockedCode ? COUNTY_BY_CODE[lockedCode].name : null,
+        city, region, regionCode, country, countryCode,
+        guestMatch: gm
+      };
+    }
+    renderGeoUI();
+    rebuildChatEmojiDropdowns();
+  } catch (e) {
+    $("#geostatus").textContent = "Location unavailable — allow location access and try again.";
+  }
+}
+
+function getShuffledCounties() {
+  if (!SHUFFLED_COUNTIES) {
+    SHUFFLED_COUNTIES = OHIO_DATA.counties.slice();
+    for (let i = SHUFFLED_COUNTIES.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [SHUFFLED_COUNTIES[i], SHUFFLED_COUNTIES[j]] = [SHUFFLED_COUNTIES[j], SHUFFLED_COUNTIES[i]];
+    }
+  }
+  return SHUFFLED_COUNTIES;
+}
+
+function renderGeoUI() {
+  const st = $("#geostatus");
+  const wrap = $("#guest-picker-wrap");
+  const sel = $("#guest-county-select");
+  if (!GEO) {
+    st.textContent = "";
+    wrap.style.display = "none";
+    return;
+  }
+  if (GEO.inOhio && GEO.countyCode) {
+    wrap.style.display = "none";
+    st.textContent = fmtTpl("ohio_found", { county: GEO.countyName, city: GEO.city, state: "Ohio" });
+    return;
+  }
+  if (GEO.guestMatch) {
+    const gm = GEO.guestMatch;
+    if (GEO.countyCode) {
+      wrap.style.display = "none";
+      st.textContent = `Welcome, ${gm.display_name}! Playing for ${GEO.countyName} County, Ohio.`;
+    } else {
+      st.textContent = fmtTpl("guest_welcome", { guest: gm.display_name });
+      const list = getShuffledCounties();
+      sel.innerHTML = '<option value=""></option>' + list.map(c => `<option value="${c.code}">${esc(c.name)} County</option>`).join("");
+      sel.onchange = () => {
+        if (!sel.value || !COUNTY_BY_CODE[sel.value]) return;
+        localStorage.setItem(GUEST_LOCK_PFX + gm.id, sel.value);
+        GEO.countyCode = sel.value;
+        GEO.countyName = COUNTY_BY_CODE[sel.value].name;
+        renderGeoUI();
+        rebuildChatEmojiDropdowns();
+      };
+      wrap.style.display = "flex";
+    }
+    return;
+  }
+  wrap.style.display = "none";
+  const place = [GEO.city, GEO.region, GEO.country].filter(Boolean).join(", ") || "somewhere outside Ohio";
+  st.textContent = fmtTpl("not_ohio", { place });
+}
+
+/* ============================ LIVE PLAY BOARD ============================ */
+function paintBoard(cells, winLine, interactive) {
+  const b = $("#board");
+  b.innerHTML = "";
+  const wl = winLine || [];
+  (cells || Array(9).fill(null)).forEach((c, i) => {
+    const el = document.createElement(c || !interactive ? "div" : "button");
+    el.className = "cell";
+    if (c) {
+      if (wl.includes(i)) el.classList.add("win");
+      const m = document.createElement("div");
+      m.className = "mark";
+      m.textContent = MARKS[c.m] || "";
+      el.appendChild(m);
+      const co = COUNTY_BY_CODE[c.code];
+      const t = document.createElement("div");
+      t.className = "county-link";
+      if (co && co.url) {
+        const a = document.createElement("a");
+        a.href = co.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = co.name;
+        t.appendChild(a);
+      } else {
+        t.textContent = co ? co.name : (c.code || "");
+      }
+      el.appendChild(t);
+    } else if (interactive) {
+      el.classList.add("open");
+      el.setAttribute("aria-label", `Play row ${Math.floor(i/3)+1} column ${(i%3)+1}`);
+      el.onclick = () => attemptMove(i);
+    }
+    b.appendChild(el);
+  });
+}
+
+function renderLive() {
+  const stEl = $("#status");
+  const resEl = $("#result-box");
+  if (!LIVE) {
+    stEl.innerHTML = '<div class="count-line">Loading board...</div>';
+    resEl.innerHTML = "";
+    return;
+  }
+
+  const filled = (LIVE.cells || []).filter(Boolean).length;
+  const nextMark = filled % 2 === 0 ? "X" : "O";
+  const s = secsLeftFor(LIVE.status === "active" ? LIVE.last_action_at : LIVE.ended_at);
+  const open = LIVE.status === "active" && s === 0;
+
+  if (LIVE.status === "active") {
+    stEl.innerHTML =
+      `<div class="turn-line">${esc(fmtTpl("next_mark_label"))} ${nextMark}</div>` +
+      `<div class="count-line${open ? " open" : ""}">${esc(open ? fmtTpl("open_msg") : fmtTpl("opens_in_msg", { sec: s }))}</div>`;
+    resEl.innerHTML = "";
+  } else {
+    stEl.innerHTML = "";
+    const nextTxt = s > 0 ? fmtTpl("next_board_msg", { sec: s }) : "Opening next board...";
+    if (LIVE.status === "draw") {
+      resEl.innerHTML = `<div class="win-banner">${esc(fmtTpl("draw_msg"))}<div class="win-sub">${esc(nextTxt)}</div></div>`;
+    } else {
+      const cos = (LIVE.winner_counties || []).map(code => COUNTY_BY_CODE[code] ? COUNTY_BY_CODE[code].name + " County" : code);
+      const suffix = cos.length === 1 ? fmtTpl("win_suffix") : fmtTpl("win_suffix_plural");
+      let tcHtml = "";
+      if (LIVE.is_triple_crown && LIVE.triple_crown_county) {
+        const tcName = COUNTY_BY_CODE[LIVE.triple_crown_county]?.name || LIVE.triple_crown_county;
+        const unlockGlyphs = (CFG.emojis || []).filter(e => e.active && e.unlockable).map(e => e.glyph).join(" ") || "🫃";
+        tcHtml = `<div class="tc-callout">${esc(fmtTpl("triple_crown_msg", { county: tcName, emoji: "" })).trim()} ${renderEmojiString(unlockGlyphs)}</div>`;
+      }
+      resEl.innerHTML =
+        `<div class="win-banner">` +
+        cos.map(n => `<div class="win-county-line">${esc(n)}</div>`).join("") +
+        `<div class="win-county-line">${esc(suffix)}</div>` +
+        tcHtml +
+        `<div class="win-sub">${esc(nextTxt)}</div></div>`;
+    }
+  }
+
+  const key = [LIVE.id, LIVE.version, LIVE.status, open].join(":");
+  if (key !== DRAWN_KEY) {
+    paintBoard(LIVE.cells, LIVE.win_line, open);
+    DRAWN_KEY = key;
+  }
+
+  renderTripleCrownClaimBox();
+}
+
+function renderTripleCrownClaimBox() {
+  const box = $("#tc-claim-box");
+  if (!TC_CLAIM) { box.style.display = "none"; return; }
+  const left = Math.max(0, Math.ceil((TC_CLAIM.expiresAtMs - serverNow()) / 1000));
+  if (left <= 0) {
+    TC_CLAIM = null;
+    box.style.display = "none";
+    return;
+  }
+  box.style.display = "block";
+  $("#tc-claim-head").textContent = `Triple Crown archive stamp — ${left}s left to claim!`;
+}
+
+function initTripleCrownClaim(claimGameId, claimToken, expiresIso, countyCode) {
+  TC_CLAIM = { gameId: claimGameId, token: claimToken, expiresAtMs: new Date(expiresIso).getTime(), countyCode };
+  const container = $("#tc-slots");
+  container.innerHTML = "";
+  const activeEmojis = (CFG.emojis || []).filter(e => e.active);
+  for (let i = 0; i < 14; i++) {
+    const box = document.createElement("div");
+    box.className = "slot-wrap";
+    const sel = document.createElement("select");
+    sel.className = "emoji-slot-sel";
+    sel.setAttribute("aria-label", `Stamp slot ${i + 1}`);
+    sel.innerHTML = '<option value=""> </option>' + activeEmojis.map(e => `<option value="${esc(e.glyph)}">${esc(e.glyph)}</option>`).join("");
+    box.appendChild(sel);
+    container.appendChild(box);
+  }
+  $("#tc-claim-msg").textContent = "";
+  $("#tc-claim-btn").disabled = false;
+  $("#tc-claim-btn").onclick = async () => {
+    if (!TC_CLAIM) return;
+    const slots = [...container.querySelectorAll("select")].map(s => s.value);
+    if (!slots.some(Boolean)) { $("#tc-claim-msg").textContent = "Pick at least one emoji."; return; }
+    $("#tc-claim-btn").disabled = true;
+    const { data, error } = await sb.rpc("claim_triple_crown_emoji", {
+      p_game_id: TC_CLAIM.gameId,
+      p_token: TC_CLAIM.token,
+      p_slots: slots
+    });
+    if (error || !data || !data.ok) {
+      $("#tc-claim-msg").textContent = data?.reason === "expired" ? "Time ran out — stamp lost." : "Couldn't stamp archive.";
+      if (data?.reason === "expired" || data?.reason === "already_claimed") TC_CLAIM = null;
+      else $("#tc-claim-btn").disabled = false;
+      return;
+    }
+    TC_CLAIM = null;
+    $("#tc-claim-box").style.display = "none";
+    showTapFeedback("Archive stamped!", "ok");
+  };
+  renderTripleCrownClaimBox();
+}
+
+async function fetchLiveState() {
+  const { data, error } = await sb.rpc("get_live_state");
+  if (error || !data) return false;
+  if (data.server_now) CLOCK_OFFSET = new Date(data.server_now).getTime() - Date.now();
+  if (data.config_version && data.config_version !== CFG.version) loadConfig(true);
+  if (typeof data.maintenance_mode === "boolean" && data.maintenance_mode !== CFG.maintenance_mode) {
+    CFG.maintenance_mode = data.maintenance_mode;
+    applyConfig();
+  }
+  if (data.move_cooldown_sec) CFG.move_cooldown_sec = data.move_cooldown_sec;
+  LIVE = data.game;
+  const prevPower = POWERUP.county_code;
+  POWERUP = data.powerup || { county_code: null };
+  if (prevPower !== POWERUP.county_code) rebuildChatEmojiDropdowns();
+  renderLive();
+  return true;
+}
+
+async function attemptMove(cellIdx) {
+  if (!LIVE || LIVE.status !== "active") return;
+  if (!GEO || !GEO.countyCode) {
+    showTapFeedback(pickNegative(), "err");
+    return;
+  }
+  if (secsLeftFor(LIVE.last_action_at) > 0 || LIVE.cells[cellIdx]) {
+    showTapFeedback(pickNegative(), "err");
+    return;
+  }
+
+  const { data, error } = await sb.rpc("ttt_move", {
+    p_game_id: LIVE.id,
+    p_expected_version: LIVE.version,
+    p_cell: cellIdx,
+    p_county_code: GEO.countyCode
+  });
+  if (error || !data) {
+    showTapFeedback(pickNegative(), "err");
+    return;
+  }
+  if (data.ok) {
+    showTapFeedback(fmtTpl("placed_msg", { code: data.move_code }), "ok");
+    if (data.is_triple_crown && data.claim_token) {
+      initTripleCrownClaim(data.claim_game_id, data.claim_token, data.claim_expires_at, data.triple_crown_county);
+    }
+  } else {
+    showTapFeedback(pickNegative(), "err");
+  }
+  await fetchLiveState();
+  scheduleLiveLoop();
+}
+
+function scheduleLiveLoop() {
+  clearInterval(tickTimer);
+  clearTimeout(pollTimer);
+  tickTimer = setInterval(() => {
+    if (!LIVE || MODE !== "play") return;
+    renderLive();
+    const refTs = LIVE.status === "active" ? LIVE.last_action_at : LIVE.ended_at;
+    if (LIVE.status !== "active" && secsLeftFor(refTs) === 0) {
+      fetchLiveState();
+    }
+  }, 250);
+
+  // Viral-safe adaptive jittered polling:
+  // Zero polls during the 30s countdown! Only polls when the board is OPEN (with 1.8s-3.0s random jitter).
+  const nextPoll = () => {
+    clearTimeout(pollTimer);
+    if (MODE !== "play" || CFG.maintenance_mode) return;
+    const waitMs = (() => {
+      if (!LIVE) return 3000;
+      const refTs = LIVE.status === "active" ? LIVE.last_action_at : LIVE.ended_at;
+      const s = secsLeftFor(refTs);
+      if (s > 1) return Math.min(s * 1000, 15000); // sleep cleanly through the countdown!
+      return 1800 + Math.floor(Math.random() * 1200);
+    })();
+    pollTimer = setTimeout(async () => {
+      if (!document.hidden && MODE === "play") await fetchLiveState();
+      nextPoll();
+    }, waitMs);
+  };
+  nextPoll();
+}
+
+/* ============================ ARCHIVE TAB (Hybrid Static + Supabase) ============================ */
+async function loadStaticIndex() {
+  try {
+    const r = await fetch("archives/index.json?_=" + Math.floor(Date.now() / 60000));
+    if (r.ok) { ARCH_STATIC_INDEX = await r.json(); return ARCH_STATIC_INDEX; }
+  } catch {}
+  ARCH_STATIC_INDEX = { days: [] };
+  return ARCH_STATIC_INDEX;
+}
+
+async function openArchiveTab() {
+  $("#archive-status").textContent = "Loading archive dates...";
+  const [stIdx, dbRes] = await Promise.all([
+    loadStaticIndex(),
+    sb.rpc("get_archive_dates").catch(() => ({ data: [] }))
+  ]);
+  const set = new Set([...(stIdx?.days || []), ...(Array.isArray(dbRes?.data) ? dbRes.data : [])]);
+  ARCH_DATES = [...set].sort().reverse();
+  if (!ARCH_DATES.length) {
+    $("#arch-year").innerHTML = "<option>Year</option>";
+    $("#arch-month").innerHTML = "<option>Month</option>";
+    $("#arch-day").innerHTML = "<option>Day</option>";
+    $("#archive-status").textContent = "No finished games archived yet.";
+    $("#archive-list").innerHTML = "";
+    return;
+  }
+  populateArchiveDropdowns(ARCH_DATES[0]);
+}
+
+function populateArchiveDropdowns(targetDate) {
+  const [tY, tM, tD] = targetDate.split("-");
+  const years = [...new Set(ARCH_DATES.map(d => d.slice(0, 4)))];
+  const ySel = $("#arch-year"), mSel = $("#arch-month"), dSel = $("#arch-day");
+
+  ySel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join("");
+  ySel.value = years.includes(tY) ? tY : years[0];
+
+  const fillMonths = (preferM) => {
+    const months = [...new Set(ARCH_DATES.filter(d => d.startsWith(ySel.value + "-")).map(d => d.slice(5, 7)))];
+    mSel.innerHTML = months.map(m => `<option value="${m}">${m}</option>`).join("");
+    mSel.value = months.includes(preferM) ? preferM : months[0];
+  };
+  const fillDays = (preferD) => {
+    const pfx = ySel.value + "-" + mSel.value + "-";
+    const days = ARCH_DATES.filter(d => d.startsWith(pfx)).map(d => d.slice(8, 10));
+    dSel.innerHTML = days.map(d => `<option value="${d}">${d}</option>`).join("");
+    dSel.value = days.includes(preferD) ? preferD : days[0];
+  };
+
+  fillMonths(tM);
+  fillDays(tD);
+
+  ySel.onchange = () => { fillMonths(); fillDays(); loadArchiveDay(); };
+  mSel.onchange = () => { fillDays(); loadArchiveDay(); };
+  dSel.onchange = () => loadArchiveDay();
+  loadArchiveDay();
+}
+
+async function loadArchiveDay() {
+  const day = `${$("#arch-year").value}-${$("#arch-month").value}-${$("#arch-day").value}`;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+
+  if (ARCH_DAY_CACHE.has(day)) {
+    renderArchiveDay(day, ARCH_DAY_CACHE.get(day));
+    return;
+  }
+
+  // Gentle anti-spam cooldown for uncached lookups
+  const since = Date.now() - lastArchFetchAt;
+  if (since < 1200) {
+    $("#archive-status").textContent = "Hold on a second...";
+    await new Promise(r => setTimeout(r, 1200 - since));
+  }
+  lastArchFetchAt = Date.now();
+  $("#archive-status").textContent = `Loading ${day} (ET)...`;
+
+  // Hybrid lookup with overlap failsafe:
+  // Try static GitHub archive first if listed, else live Supabase (and merge if day is recent/today!)
+  const staticHas = (ARCH_STATIC_INDEX?.days || []).includes(day);
+  const todayEt = nowETIsoLocal().slice(0, 10);
+  let games = [];
+
+  if (staticHas && day < todayEt) {
+    try {
+      const r = await fetch(`archives/${day}.json`);
+      if (r.ok) {
+        const j = await r.json();
+        games = j.games || [];
+      }
+    } catch {}
+  }
+
+  // Live Supabase fetch for recent days or fallback
+  if (!games.length || day >= todayEt) {
+    const { data } = await sb.rpc("get_archive_day", { p_day: day });
+    const liveGames = data?.games || [];
+    if (liveGames.length) {
+      // Deduplicate by game id (overlap failsafe!)
+      const byId = new Map();
+      games.forEach(g => byId.set(g.id, g));
+      liveGames.forEach(g => byId.set(g.id, g));
+      games = [...byId.values()].sort((a, b) => (a.day_game_no - b.day_game_no) || (a.id - b.id));
+    }
+  }
+
+  if (day < todayEt) ARCH_DAY_CACHE.set(day, games);
+  renderArchiveDay(day, games);
+}
+
+function renderArchiveDay(day, games) {
+  const list = $("#archive-list");
+  list.innerHTML = "";
+  if (!games.length) {
+    $("#archive-status").textContent = `No finished games recorded on ${day}.`;
+    return;
+  }
+  $("#archive-status").textContent = `${day} (Eastern Time) — ${games.length} game${games.length === 1 ? "" : "s"}`;
+
+  games.forEach(g => {
+    const row = document.createElement("div");
+    row.className = "archive-game";
+    const gNo = String(g.day_game_no || 0).padStart(2, "0");
+    const parts = (g.moves || []).map(m => {
+      const cellLbl = `R${Math.floor(m.c / 3) + 1}C${(m.c % 3) + 1}`;
+      const mk = MARKS[m.m] || "?";
+      const outcome = g.status === "draw" ? "D" : (m.m === g.winner_mark ? "W" : "L");
+      return `[${gNo}.${m.n}.${m.t}.${m.co}.${cellLbl}.${mk}.${outcome}]`;
+    });
+    const resTxt = g.status === "draw" ? "— Draw" : `— ${MARKS[g.winner_mark]} wins!`;
+    const tcStamp = g.triple_crown_emoji ? ` <span class="ag-tc">${renderEmojiString(g.triple_crown_emoji)}</span>` : "";
+    row.innerHTML = `${esc(parts.join(" "))} <span class="ag-res">${esc(resTxt)}</span>${tcStamp}`;
+    list.appendChild(row);
+  });
+}
+
+/* ============================ MAP TAB (Real U.S. Census Ohio SVG) ============================ */
+let svgBuilt = false;
+function buildOhioMapSvg() {
+  if (svgBuilt) return;
+  const svg = $("#ohio-svg");
+  svg.setAttribute("viewBox", OHIO_DATA.viewBox);
+  const NS = "http://www.w3.org/2000/svg";
+  const gShapes = document.createElementNS(NS, "g");
+  const gLabels = document.createElementNS(NS, "g");
+
+  OHIO_DATA.counties.forEach(c => {
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", c.d);
+    p.setAttribute("class", "county-shape");
+    p.setAttribute("data-code", c.code);
+    p.setAttribute("tabindex", "0");
+    p.setAttribute("role", "button");
+    p.setAttribute("aria-label", `${c.name} County`);
+    p.onclick = () => selectMapCounty(c.code);
+    p.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectMapCounty(c.code); } };
+    gShapes.appendChild(p);
+
+    const t = document.createElementNS(NS, "text");
+    t.setAttribute("x", c.cx);
+    t.setAttribute("y", c.cy);
+    t.setAttribute("class", "county-num");
+    t.setAttribute("data-code", c.code);
+    t.textContent = "0";
+    gLabels.appendChild(t);
+  });
+  svg.appendChild(gShapes);
+  svg.appendChild(gLabels);
+  svgBuilt = true;
+}
+
+async function openMapTab() {
+  buildOhioMapSvg();
+  const { data } = await sb.rpc("get_map_stats");
+  if (data) {
+    MAP_STATS = data;
+    const byCode = Object.create(null);
+    (data.counties || []).forEach(c => { byCode[c.code] = c; });
+    const pCode = data.powerup_county || null;
+
+    document.querySelectorAll("#ohio-svg .county-shape").forEach(p => {
+      const code = p.dataset.code;
+      p.classList.toggle("powerup", code === pCode);
+      p.classList.toggle("selected", code === SELECTED_COUNTY);
+      if (code === pCode) p.parentNode.appendChild(p);
+    });
+    document.querySelectorAll("#ohio-svg .county-num").forEach(t => {
+      const code = t.dataset.code;
+      const w = byCode[code]?.wins ?? 0;
+      t.textContent = String(w);
+      t.classList.toggle("inv", code === pCode);
+    });
+    if (SELECTED_COUNTY) selectMapCounty(SELECTED_COUNTY);
+  }
+}
+
+function selectMapCounty(code) {
+  SELECTED_COUNTY = code;
+  const co = COUNTY_BY_CODE[code];
+  const st = (MAP_STATS?.counties || []).find(x => x.code === code) || { wins: 0, triple_crowns: 0, last_win_codes: [] };
+  const pCode = MAP_STATS?.powerup_county || null;
+
+  document.querySelectorAll("#ohio-svg .county-shape").forEach(p => {
+    const isSel = p.dataset.code === code;
+    p.classList.toggle("selected", isSel);
+    if (isSel) p.parentNode.appendChild(p);
+  });
+  document.querySelectorAll("#ohio-svg .county-num").forEach(t => {
+    t.classList.toggle("inv", t.dataset.code === pCode);
+  });
+
+  const lastStr = (st.last_win_codes && st.last_win_codes.length)
+    ? st.last_win_codes.map(x => `[${x}]`).join(" ")
+    : "None yet";
+  const crownNote = (pCode === code) ? ` · Active Triple Crown` : "";
+  $("#map-info").innerHTML =
+    `<div class="mi-title"><a href="${esc(co.url)}" target="_blank" rel="noopener noreferrer">${esc(co.name)} County</a> (${esc(code)})</div>` +
+    `<div>Wins: ${st.wins}${st.triple_crowns ? ` · Triple Crowns: ${st.triple_crowns}` : ""}${crownNote}</div>` +
+    `<div class="mi-last">Last game won: ${esc(lastStr)}</div>`;
+}
+
+/* ============================ CHAT TAB (20 Static Slots + 14 Emoji Dropdowns) ============================ */
+function initChatShell() {
+  const board = $("#chat-board");
+  if (!board.children.length) {
+    for (let i = 0; i < 20; i++) {
+      const row = document.createElement("div");
+      row.className = "chat-slot empty";
+      row.textContent = "---";
+      board.appendChild(row);
+    }
+  }
+  const mSel = $("#chat-mention");
+  if (!mSel.options.length) {
+    mSel.innerHTML = '<option value=""></option>' +
+      OHIO_DATA.counties.map(c => `<option value="${c.code}">${c.code} (${esc(c.name)})</option>`).join("");
+  }
+  rebuildChatEmojiDropdowns();
+}
+
+function rebuildChatEmojiDropdowns() {
+  const wrap = $("#chat-slots");
+  if (!wrap) return;
+  const prevVals = [...wrap.querySelectorAll("select")].map(s => s.value);
+  const canUnlock = !!(GEO && GEO.countyCode && POWERUP.county_code && GEO.countyCode === POWERUP.county_code);
+  const options = (CFG.emojis || []).filter(e => e.active && (!e.unlockable || canUnlock));
+
+  wrap.innerHTML = "";
+  for (let i = 0; i < 14; i++) {
+    const box = document.createElement("div");
+    box.className = "slot-wrap";
+    const sel = document.createElement("select");
+    sel.className = "emoji-slot-sel";
+    sel.setAttribute("aria-label", `Emoji slot ${i + 1}`);
+    sel.innerHTML = '<option value=""> </option>' + options.map(e => `<option value="${esc(e.glyph)}">${esc(e.glyph)}</option>`).join("");
+    if (prevVals[i] && options.some(o => o.glyph === prevVals[i])) sel.value = prevVals[i];
+    box.appendChild(sel);
+    wrap.appendChild(box);
+  }
+}
+
+function renderChatBoard() {
+  initChatShell();
+  const rows = $("#chat-board").children;
+  const msgs = CHAT_MSGS.slice(-20);
+  const pad = 20 - msgs.length;
+  for (let i = 0; i < 20; i++) {
+    const row = rows[i];
+    if (i < pad) {
+      row.className = "chat-slot empty";
+      row.textContent = "---";
+    } else {
+      const m = msgs[i - pad];
+      row.className = "chat-slot";
+      const atHtml = m.at ? `<span class="chat-at">@${esc(m.at)}</span>` : "";
+      const slotsHtml = (m.s || []).map(g => g ? renderGlyphSpan(g) : " ").join("").replace(/\s+$/, "");
+      row.innerHTML = `<span class="chat-co">[${esc(m.co)}]:</span>${atHtml}<span class="chat-msg">${slotsHtml}</span>`;
+    }
+  }
+  $("#chat-send-btn").disabled = CHAT_PAUSED;
+  if (CHAT_PAUSED) $("#chat-feedback").textContent = fmtTpl("chat_paused_msg");
+}
+
+async function pollChatOnce() {
+  const { data } = await sb.rpc("get_chat_state", { p_since_seq: CHAT_SEQ });
+  if (!data) return;
+  CHAT_PAUSED = !!data.paused;
+  if (data.changed) {
+    CHAT_SEQ = data.seq;
+    CHAT_MSGS = data.messages || [];
+    if (data.powerup_county !== POWERUP.county_code) {
+      POWERUP.county_code = data.powerup_county || null;
+      rebuildChatEmojiDropdowns();
+    }
+    renderChatBoard();
+  }
+}
+
+function startChatPolling() {
+  clearInterval(chatPollTimer);
+  pollChatOnce();
+  chatPollTimer = setInterval(() => {
+    if (!document.hidden && MODE === "chat" && !CFG.maintenance_mode) pollChatOnce();
+  }, 2200);
+}
+
+async function attemptSendChat() {
+  if (CHAT_PAUSED) { showChatFeedback(fmtTpl("chat_paused_msg"), "err"); return; }
+  if (!GEO || !GEO.countyCode) {
+    showChatFeedback("Check if you're in Ohio on the Play tab first.", "err");
+    return;
+  }
+  const slots = [...$("#chat-slots").querySelectorAll("select")].map(s => s.value);
+  if (!slots.some(Boolean)) {
+    showChatFeedback("Pick at least one emoji.", "err");
+    return;
+  }
+  const mention = $("#chat-mention").value || null;
+  const { data, error } = await sb.rpc("post_chat", {
+    p_county_code: GEO.countyCode,
+    p_mention_code: mention,
+    p_slots: slots,
+    p_client_key: getClientId()
+  });
+  if (error || !data) return;
+  if (data.ok) {
+    CHAT_SEQ = data.seq;
+    CHAT_MSGS = data.messages || [];
+    renderChatBoard();
+    $("#chat-feedback").textContent = "";
+  } else if (data.reason === "paused") {
+    showChatFeedback(fmtTpl("chat_paused_msg"), "err");
+  }
+}
+
+/* ============================ TAB NAVIGATION ============================ */
+function setTab(m) {
+  MODE = m;
+  ["play", "archive", "map", "chat", "about"].forEach(k => {
+    $("#tab-" + k).classList.toggle("active", k === m);
+    $("#view-" + k).classList.toggle("active", k === m);
+  });
+  clearInterval(tickTimer);
+  clearTimeout(pollTimer);
+  clearInterval(chatPollTimer);
+  if (m === "play") { fetchLiveState().then(scheduleLiveLoop); }
+  else if (m === "archive") { openArchiveTab(); }
+  else if (m === "map") { openMapTab(); }
+  else if (m === "chat") { initChatShell(); startChatPolling(); }
+}
+
+["play", "archive", "map", "chat", "about"].forEach(k => {
+  $("#tab-" + k).onclick = () => setTab(k);
+});
+$("#check-ohio-btn").onclick = checkIfInOhio;
+$("#chat-send-btn").onclick = attemptSendChat;
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && MODE === "play" && !CFG.maintenance_mode) fetchLiveState().then(scheduleLiveLoop);
+  if (!document.hidden && MODE === "chat" && !CFG.maintenance_mode) pollChatOnce();
+});
+
+/* ============================ SECRET ADMIN TRIGGERS ============================ */
+// Desktop: hold Shift and type "tictacadmin" | Mobile: tap header title 7 times | Or #admin
+let secretBuf = "";
+const SECRET_PHRASE = "TICTACADMIN";
+document.addEventListener("keydown", e => {
+  if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+  if (e.shiftKey && e.key.length === 1) {
+    secretBuf = (secretBuf + e.key.toUpperCase()).slice(-SECRET_PHRASE.length);
+    if (secretBuf === SECRET_PHRASE) { secretBuf = ""; openAdminModal(); }
+  } else if (!e.shiftKey && e.key !== "Shift") {
+    secretBuf = "";
+  }
+});
+let titleTaps = [];
+$("#title-frame").addEventListener("click", () => {
+  const now = Date.now();
+  titleTaps = titleTaps.filter(t => now - t < 4000);
+  titleTaps.push(now);
+  if (titleTaps.length >= 7) { titleTaps = []; openAdminModal(); }
+});
+window.addEventListener("hashchange", () => { if (location.hash === "#admin") openAdminModal(); });
+
+/* ============================ ADMIN CENTER ============================ */
+let ADM_CREDS = null; // { user, pin } kept in memory only for current modal session
+let ADM_DRAFT = null; // working copy of CFG
+let ISO_COUNTRIES = null;
+let GR_PENDING = null; // candidate guest region being added/edited
+
+function openAdminModal() {
+  $("#admin-modal").classList.add("open");
+  document.body.style.overflow = "hidden";
+  $("#adm-login-msg").textContent = "";
+  $("#adm-global-msg").textContent = "";
+  if (ADM_CREDS) {
+    $("#admin-login-view").style.display = "none";
+    $("#admin-dash-view").style.display = "block";
+    populateAdminUI();
+  } else {
+    $("#admin-login-view").style.display = "flex";
+    $("#admin-dash-view").style.display = "none";
+    $("#adm-user").focus();
+  }
+}
+$("#admin-close-btn").onclick = () => {
+  $("#admin-modal").classList.remove("open");
+  document.body.style.overflow = "";
+};
+$("#adm-pin").addEventListener("input", e => { $("#adm-pin-count").textContent = e.target.value.length; });
+$("#adm-new-pin").addEventListener("input", e => { $("#adm-new-pin-count").textContent = e.target.value.length; });
+$("#adm-pin-toggle").onclick = () => {
+  const inp = $("#adm-pin");
+  const show = inp.type === "password";
+  inp.type = show ? "text" : "password";
+  $("#adm-pin-toggle").textContent = show ? "Hide" : "Show";
+};
+
+$("#adm-login-btn").onclick = async () => {
+  const u = $("#adm-user").value.trim(), p = $("#adm-pin").value.trim();
+  $("#adm-login-msg").textContent = "Verifying...";
+  const { data, error } = await sb.rpc("admin_login", { p_user: u, p_pin: p });
+  if (error) {
+    $("#adm-login-msg").textContent = error.message.includes("admin_locked_until") ? "Locked after 5 failed attempts. Wait 15 min." : error.message;
+    return;
+  }
+  if (!data || !data.ok) { $("#adm-login-msg").textContent = "Invalid credentials."; return; }
+  ADM_CREDS = { user: u, pin: p };
+  $("#adm-user").value = "";
+  $("#adm-pin").value = "";
+  $("#adm-pin-count").textContent = "0";
+  $("#adm-default-warn").style.display = data.must_change_creds ? "block" : "none";
+  renderDbStats(data.stats);
+  await loadConfig(true);
+  $("#admin-login-view").style.display = "none";
+  $("#admin-dash-view").style.display = "block";
+  populateAdminUI();
+};
+
+document.querySelectorAll(".admin-nav button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".admin-nav button").forEach(b => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".admin-section").forEach(s => s.classList.toggle("active", s.id === "adm-sec-" + btn.dataset.sec));
+    $("#adm-global-msg").textContent = "";
+  };
+});
+
+function renderDbStats(st) {
+  if (!st) return;
+  const mb = ((st.db_bytes || 0) / (1024 * 1024)).toFixed(2);
+  $("#adm-db-stats").innerHTML =
+    `<div>Live DB Finished Games: <b>${st.total_games}</b> · Moves: <b>${st.total_moves}</b></div>` +
+    `<div>Date Span (ET): <b>${st.oldest_day || "none"}</b> → <b>${st.newest_day || "none"}</b></div>` +
+    `<div>Approx Postgres DB Size: <b>${mb} MB</b> / 500 MB free tier</div>`;
+}
+
+function populateAdminUI() {
+  ADM_DRAFT = structuredClone(CFG);
+  // Controls & colors
+  $("#cfg-move-sec").value = ADM_DRAFT.move_cooldown_sec;
+  $("#cfg-chat-ms").value = ADM_DRAFT.chat_cooldown_ms;
+  $("#cfg-chat-user-ms").value = ADM_DRAFT.chat_user_cooldown_ms;
+  $("#cfg-tc-keep").value = ADM_DRAFT.triple_crown_keep_mode || "any_win";
+  $("#cfg-chat-paused").checked = !!ADM_DRAFT.chat_paused;
+  $("#cfg-maint-mode").checked = !!ADM_DRAFT.maintenance_mode;
+
+  const syncColor = (txtId, pickId, val) => {
+    $(txtId).value = val;
+    $(pickId).value = /^#[0-9a-fA-F]{6}$/.test(val) ? val : "#141215";
+    $(txtId).oninput = () => { if (/^#[0-9a-fA-F]{6}$/.test($(txtId).value)) $(pickId).value = $(txtId).value; };
+    $(pickId).oninput = () => { $(txtId).value = $(pickId).value.toUpperCase(); };
+  };
+  syncColor("#cfg-col-bg", "#cfg-col-bg-pick", ADM_DRAFT.theme.bg);
+  syncColor("#cfg-col-ink", "#cfg-col-ink-pick", ADM_DRAFT.theme.ink);
+  syncColor("#cfg-col-accent", "#cfg-col-accent-pick", ADM_DRAFT.theme.accent);
+
+  // Page texts
+  const tc = $("#adm-texts-container");
+  tc.innerHTML = "";
+  Object.keys(DEFAULT_CONFIG.texts).forEach(k => {
+    const row = document.createElement("div");
+    row.className = "admin-row";
+    row.innerHTML = `<label>${esc(k)}</label><input type="text" data-tkey="${esc(k)}" value="${esc(ADM_DRAFT.texts[k] ?? DEFAULT_CONFIG.texts[k])}">`;
+    tc.appendChild(row);
+  });
+  $("#cfg-footer-html").value = ADM_DRAFT.footer_html || "";
+
+  renderAdminStringList("#adm-neg-list", ADM_DRAFT.negatives);
+  renderAdminStringList("#adm-aff-list", ADM_DRAFT.affirmations);
+  renderAdminStringList("#adm-win-list", ADM_DRAFT.win_lines);
+  renderAdminEmojiList();
+  renderAdminGuestList();
+}
+
+function renderAdminStringList(containerSel, arr) {
+  const el = $(containerSel);
+  el.innerHTML = "";
+  arr.forEach((txt, idx) => {
+    const item = document.createElement("div");
+    item.className = "admin-list-item";
+    item.innerHTML = `<input type="text" value="${esc(txt)}" style="flex:1;min-width:160px"><button class="btn-sm" type="button">Delete</button>`;
+    item.querySelector("input").onchange = e => { arr[idx] = e.target.value; };
+    item.querySelector("button").onclick = () => { arr.splice(idx, 1); renderAdminStringList(containerSel, arr); };
+    el.appendChild(item);
+  });
+}
+$("#adm-neg-add-btn").onclick = () => { const v = $("#adm-neg-add").value.trim(); if (!v) return; ADM_DRAFT.negatives.push(v); $("#adm-neg-add").value = ""; renderAdminStringList("#adm-neg-list", ADM_DRAFT.negatives); };
+$("#adm-aff-add-btn").onclick = () => { const v = $("#adm-aff-add").value.trim(); if (!v) return; ADM_DRAFT.affirmations.push(v); $("#adm-aff-add").value = ""; renderAdminStringList("#adm-aff-list", ADM_DRAFT.affirmations); };
+$("#adm-win-add-btn").onclick = () => { const v = $("#adm-win-add").value.trim(); if (!v) return; ADM_DRAFT.win_lines.push(v); $("#adm-win-add").value = ""; renderAdminStringList("#adm-win-list", ADM_DRAFT.win_lines); };
+
+function renderAdminEmojiList() {
+  const el = $("#adm-emoji-list");
+  el.innerHTML = "";
+  ADM_DRAFT.emojis.forEach((em, idx) => {
+    const item = document.createElement("div");
+    item.className = "admin-list-item";
+    item.innerHTML =
+      `<input type="text" value="${esc(em.glyph)}" style="width:72px;text-align:center">` +
+      `<label><input type="checkbox" class="e-act" ${em.active ? "checked" : ""}> Active</label>` +
+      `<label><input type="checkbox" class="e-unl" ${em.unlockable ? "checked" : ""}> Unlockable</label>` +
+      `<button class="btn-sm" type="button">Delete</button>`;
+    item.querySelector("input[type=text]").onchange = e => { em.glyph = e.target.value.trim(); };
+    item.querySelector(".e-act").onchange = e => { em.active = e.target.checked; };
+    item.querySelector(".e-unl").onchange = e => { em.unlockable = e.target.checked; };
+    item.querySelector("button").onclick = () => { ADM_DRAFT.emojis.splice(idx, 1); renderAdminEmojiList(); };
+    el.appendChild(item);
+  });
+}
+$("#adm-emo-add-btn").onclick = () => {
+  const g = $("#adm-emo-glyph").value.trim();
+  if (!g) return;
+  ADM_DRAFT.emojis.push({ id: "e_" + Date.now(), glyph: g, active: true, unlockable: $("#adm-emo-unlock").checked });
+  $("#adm-emo-glyph").value = "";
+  $("#adm-emo-unlock").checked = false;
+  renderAdminEmojiList();
+};
+
+async function saveAdminPatch(patch, okMsg) {
+  $("#adm-global-msg").textContent = "Saving...";
+  const { data, error } = await sb.rpc("admin_save_config", { p_user: ADM_CREDS.user, p_pin: ADM_CREDS.pin, p_patch: patch });
+  if (error || !data || !data.ok) {
+    $("#adm-global-msg").textContent = "Save failed: " + (error?.message || data?.reason || "unknown");
+    return false;
+  }
+  CFG = { ...DEFAULT_CONFIG, ...data.config, texts: { ...DEFAULT_CONFIG.texts, ...(data.config.texts || {}) } };
+  try { localStorage.setItem(CONFIG_CACHE_KEY, JSON.stringify(CFG)); } catch {}
+  applyConfig();
+  $("#adm-global-msg").textContent = okMsg || "Saved!";
+  return true;
+}
+
+$("#adm-save-controls").onclick = () => saveAdminPatch({
+  move_cooldown_sec: parseInt($("#cfg-move-sec").value, 10) || 30,
+  chat_cooldown_ms: parseInt($("#cfg-chat-ms").value, 10) || 500,
+  chat_user_cooldown_ms: parseInt($("#cfg-chat-user-ms").value, 10) || 0,
+  triple_crown_keep_mode: $("#cfg-tc-keep").value,
+  chat_paused: $("#cfg-chat-paused").checked,
+  maintenance_mode: $("#cfg-maint-mode").checked,
+  theme: {
+    bg: $("#cfg-col-bg").value.trim().toUpperCase(),
+    ink: $("#cfg-col-ink").value.trim().toUpperCase(),
+    accent: $("#cfg-col-accent").value.trim().toUpperCase()
+  }
+}, "Controls & colors saved.");
+
+$("#adm-save-text").onclick = () => {
+  const texts = {};
+  document.querySelectorAll("#adm-texts-container input[data-tkey]").forEach(inp => { texts[inp.dataset.tkey] = inp.value; });
+  saveAdminPatch({
+    texts,
+    negatives: ADM_DRAFT.negatives.filter(Boolean),
+    affirmations: ADM_DRAFT.affirmations.filter(Boolean),
+    win_lines: ADM_DRAFT.win_lines.filter(Boolean),
+    footer_html: $("#cfg-footer-html").value
+  }, "Page copy & footer saved.");
+};
+
+$("#adm-save-emojis").onclick = () => saveAdminPatch({
+  emojis: ADM_DRAFT.emojis.filter(e => e.glyph)
+}, "Emojis saved.");
+
+/* ---------- Admin Guest Regions Wizard (No Animations — Pure --- Screens) ---------- */
+function showGrScreen(id) {
+  ["gr-home-screen", "gr-type-screen", "gr-select-screen", "gr-dates-screen"].forEach(s => {
+    $("#" + s).style.display = (s === id) ? "flex" : "none";
+  });
+}
+function renderAdminGuestList() {
+  showGrScreen("gr-home-screen");
+  const el = $("#gr-list");
+  const list = ADM_DRAFT.guest_regions || [];
+  if (!list.length) { el.innerHTML = '<div class="mono-small">No guest regions scheduled.</div>'; return; }
+  el.innerHTML = "";
+  list.forEach((g, idx) => {
+    const item = document.createElement("div");
+    item.className = "admin-list-item";
+    item.innerHTML =
+      `<div><b>${esc(g.display_name)}</b> (${esc(g.kind)})<br><span class="mono-small">${esc(g.start_et)} → ${esc(g.end_et)} ET</span></div>` +
+      `<div class="admin-row"><button class="btn-sm gr-ed">Edit</button><button class="btn-sm gr-del">Delete</button></div>`;
+    item.querySelector(".gr-ed").onclick = () => {
+      GR_PENDING = { ...g, _editIdx: idx };
+      openGrDatesScreen();
+    };
+    item.querySelector(".gr-del").onclick = async () => {
+      ADM_DRAFT.guest_regions.splice(idx, 1);
+      await saveAdminPatch({ guest_regions: ADM_DRAFT.guest_regions }, "Guest region deleted.");
+      renderAdminGuestList();
+    };
+    el.appendChild(item);
+  });
+}
+
+async function ensureIsoCountries() {
+  if (ISO_COUNTRIES) return ISO_COUNTRIES;
+  const r = await fetch("https://cdn.jsdelivr.net/npm/country-region-data@3.0.0/data.json");
+  ISO_COUNTRIES = await r.json();
+  return ISO_COUNTRIES;
+}
+
+$("#gr-start-add").onclick = () => { GR_PENDING = null; showGrScreen("gr-type-screen"); };
+$("#gr-cancel-1").onclick = () => showGrScreen("gr-home-screen");
+$("#gr-back-type").onclick = () => showGrScreen("gr-type-screen");
+$("#gr-cancel-dates").onclick = () => showGrScreen("gr-home-screen");
+
+async function openGrSelect(kind) {
+  GR_PENDING = { id: "gr_" + Date.now(), kind };
+  showGrScreen("gr-select-screen");
+  $("#gr-confirm-box").style.display = "none";
+  $("#gr-to-dates").disabled = true;
+  $("#gr-country-row").style.display = "none";
+  $("#gr-region-row").style.display = "none";
+  $("#gr-city-row").style.display = "none";
+  $("#gr-city-results").style.display = "none";
+
+  if (kind === "country" || kind === "region") {
+    $("#gr-select-title").textContent = kind === "country" ? "Loading countries..." : "Loading countries & regions...";
+    const list = await ensureIsoCountries();
+    $("#gr-select-title").textContent = kind === "country" ? "Select a Country:" : "Select a Country, then State / Region:";
+    $("#gr-country-row").style.display = "flex";
+    const cSel = $("#gr-country-sel");
+    cSel.innerHTML = '<option value="">-- Choose country --</option>' +
+      list.map((c, i) => `<option value="${i}">${esc(c.countryName)} (${esc(c.countryShortCode)})</option>`).join("");
+
+    if (kind === "country") {
+      cSel.onchange = () => {
+        const c = list[cSel.value];
+        if (!c) { $("#gr-confirm-box").style.display = "none"; $("#gr-to-dates").disabled = true; return; }
+        GR_PENDING = { ...GR_PENDING, country_code: c.countryShortCode, country_name: c.countryName, display_name: c.countryName };
+        $("#gr-confirm-box").textContent = `Confirmed country: ${c.countryName} (${c.countryShortCode})`;
+        $("#gr-confirm-box").style.display = "block";
+        $("#gr-to-dates").disabled = false;
+      };
+    } else {
+      $("#gr-region-row").style.display = "flex";
+      const rSel = $("#gr-region-sel");
+      rSel.innerHTML = '<option value="">-- Choose country first --</option>';
+      cSel.onchange = () => {
+        const c = list[cSel.value];
+        $("#gr-confirm-box").style.display = "none";
+        $("#gr-to-dates").disabled = true;
+        if (!c) { rSel.innerHTML = ""; return; }
+        rSel.innerHTML = '<option value="">-- Choose region --</option>' +
+          (c.regions || []).map((rg, i) => `<option value="${i}">${esc(rg.name)}</option>`).join("");
+        rSel.onchange = () => {
+          const rg = c.regions[rSel.value];
+          if (!rg) { $("#gr-confirm-box").style.display = "none"; $("#gr-to-dates").disabled = true; return; }
+          GR_PENDING = {
+            ...GR_PENDING,
+            country_code: c.countryShortCode, country_name: c.countryName,
+            region_code: rg.shortCode || "", region_name: rg.name,
+            display_name: `${rg.name}, ${c.countryName}`
+          };
+          $("#gr-confirm-box").textContent = `Confirmed region: ${rg.name}, ${c.countryName} (${c.countryShortCode}-${rg.shortCode || ""})`;
+          $("#gr-confirm-box").style.display = "block";
+          $("#gr-to-dates").disabled = false;
+        };
+      };
+    }
+  } else {
+    $("#gr-select-title").textContent = "Search & Verify a City:";
+    $("#gr-city-row").style.display = "flex";
+    $("#gr-city-input").value = "";
+  }
+}
+
+$("#gr-pick-country").onclick = () => openGrSelect("country");
+$("#gr-pick-region").onclick  = () => openGrSelect("region");
+$("#gr-pick-city").onclick    = () => openGrSelect("city");
+
+$("#gr-city-search").onclick = async () => {
+  const q = $("#gr-city-input").value.trim();
+  if (!q) return;
+  const resBox = $("#gr-city-results");
+  resBox.style.display = "flex";
+  resBox.innerHTML = "Searching...";
+  try {
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`);
+    const j = await r.json();
+    const hits = j.results || [];
+    if (!hits.length) { resBox.innerHTML = "No matching cities found."; return; }
+    resBox.innerHTML = "";
+    hits.forEach(h => {
+      const label = [h.name, h.admin1, h.country].filter(Boolean).join(", ");
+      const item = document.createElement("div");
+      item.className = "admin-list-item";
+      item.innerHTML = `<span>${esc(label)} (${esc(h.country_code)})</span><button class="btn-sm" type="button">Select</button>`;
+      item.querySelector("button").onclick = () => {
+        GR_PENDING = {
+          ...GR_PENDING,
+          country_code: h.country_code, country_name: h.country,
+          region_name: h.admin1 || "", city_name: h.name,
+          display_name: label
+        };
+        $("#gr-confirm-box").textContent = `Confirmed city: ${label} (${h.country_code})`;
+        $("#gr-confirm-box").style.display = "block";
+        $("#gr-to-dates").disabled = false;
+      };
+      resBox.appendChild(item);
+    });
+  } catch {
+    resBox.innerHTML = "City verification service unavailable.";
+  }
+};
+
+function openGrDatesScreen() {
+  showGrScreen("gr-dates-screen");
+  $("#gr-dates-summary").textContent = `Campaign: ${GR_PENDING.display_name} (${GR_PENDING.kind})`;
+  const nowEt = nowETIsoLocal().slice(0, 16);
+  $("#gr-start-et").value = GR_PENDING.start_et || nowEt;
+  $("#gr-end-et").value = GR_PENDING.end_et || nowEt;
+  // Auto-filled (but erasable!) GUEST REGION [name]
+  $("#gr-banner-text").value = GR_PENDING.banner_text !== undefined
+    ? GR_PENDING.banner_text
+    : `GUEST REGION: ${GR_PENDING.display_name}`;
+  $("#gr-custom-text").value = GR_PENDING.custom_text || "";
+}
+$("#gr-to-dates").onclick = openGrDatesScreen;
+
+$("#gr-save-campaign").onclick = async () => {
+  const start = $("#gr-start-et").value, end = $("#gr-end-et").value;
+  if (!start || !end || end <= start) { $("#adm-global-msg").textContent = "End time must be after start time."; return; }
+  const rec = {
+    id: GR_PENDING.id || ("gr_" + Date.now()),
+    kind: GR_PENDING.kind,
+    country_code: GR_PENDING.country_code || "",
+    country_name: GR_PENDING.country_name || "",
+    region_code: GR_PENDING.region_code || "",
+    region_name: GR_PENDING.region_name || "",
+    city_name: GR_PENDING.city_name || "",
+    display_name: GR_PENDING.display_name,
+    banner_text: $("#gr-banner-text").value.trim(),
+    custom_text: $("#gr-custom-text").value.trim(),
+    start_et: start,
+    end_et: end
+  };
+  if (!Array.isArray(ADM_DRAFT.guest_regions)) ADM_DRAFT.guest_regions = [];
+  if (typeof GR_PENDING._editIdx === "number") ADM_DRAFT.guest_regions[GR_PENDING._editIdx] = rec;
+  else ADM_DRAFT.guest_regions.push(rec);
+  const ok = await saveAdminPatch({ guest_regions: ADM_DRAFT.guest_regions }, "Guest region saved.");
+  if (ok) renderAdminGuestList();
+};
+
+/* ---------- Admin Export, Safeguarded Prune & Start Over ---------- */
+function downloadFile(name, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name; a.click();
+  URL.revokeObjectURL(url);
+}
+
+$("#adm-export-csv").onclick = async () => {
+  $("#adm-global-msg").textContent = "Building CSV...";
+  const { data, error } = await sb.rpc("admin_export_range", {
+    p_user: ADM_CREDS.user, p_pin: ADM_CREDS.pin,
+    p_start: $("#exp-start").value || "2020-01-01",
+    p_end: $("#exp-end").value || "2099-12-31"
+  });
+  if (error || !data || !data.ok) { $("#adm-global-msg").textContent = "Export failed."; return; }
+  const rows = [];
+  (data.games || []).forEach(g => {
+    (g.moves || []).forEach(m => {
+      rows.push({
+        game_id: g.id, day_et: g.day_et, day_game_no: g.day_game_no, status: g.status,
+        winner_mark: g.winner_mark ? MARKS[g.winner_mark] : "",
+        winner_counties: (g.winner_counties || []).join(" "),
+        is_triple_crown: g.is_triple_crown, triple_crown_county: g.triple_crown_county || "",
+        triple_crown_emoji: g.triple_crown_emoji || "",
+        move_number: m.n, mark: MARKS[m.m], cell: `R${Math.floor(m.c/3)+1}C${(m.c%3)+1}`,
+        county_code: m.co, time_et: m.t
+      });
+    });
+  });
+  if (!rows.length) { $("#adm-global-msg").textContent = "No finished moves in that range."; return; }
+  const cols = Object.keys(rows[0]);
+  const csvEsc = v => { const s = String(v ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const csv = cols.join(",") + "\n" + rows.map(r => cols.map(c => csvEsc(r[c])).join(",")).join("\n");
+  downloadFile(`tic-tac-ohio-export-${nowETIsoLocal().slice(0,10)}.csv`, csv, "text/csv;charset=utf-8");
+  $("#adm-global-msg").textContent = `Exported ${rows.length} moves.`;
+};
+
+$("#adm-export-json").onclick = async () => {
+  $("#adm-global-msg").textContent = "Building daily archive JSON bundle...";
+  const { data, error } = await sb.rpc("admin_export_range", {
+    p_user: ADM_CREDS.user, p_pin: ADM_CREDS.pin,
+    p_start: $("#exp-start").value || "2020-01-01",
+    p_end: $("#exp-end").value || "2099-12-31"
+  });
+  if (error || !data || !data.ok) { $("#adm-global-msg").textContent = "Export failed."; return; }
+  const byDay = {};
+  (data.games || []).forEach(g => {
+    if (!byDay[g.day_et]) byDay[g.day_et] = { day_et: g.day_et, games: [] };
+    byDay[g.day_et].games.push(g);
+  });
+  downloadFile(`tic-tac-ohio-daily-bundle-${nowETIsoLocal().slice(0,10)}.json`, JSON.stringify({ exported_at: new Date().toISOString(), days: byDay }, null, 2), "application/json");
+  $("#adm-global-msg").textContent = `Downloaded ${Object.keys(byDay).length} day(s) of archive JSON.`;
+};
+
+$("#adm-prune-btn").onclick = async () => {
+  const cutoff = $("#prune-before").value;
+  if (!cutoff) { $("#adm-prune-msg").textContent = "Pick a cutoff date first."; return; }
+  $("#adm-prune-msg").textContent = "Checking static GitHub archives/index.json...";
+  const stIdx = await loadStaticIndex();
+  const confirmedDays = stIdx?.days || [];
+
+  const { data, error } = await sb.rpc("admin_prune_before", {
+    p_user: ADM_CREDS.user, p_pin: ADM_CREDS.pin,
+    p_before_day: cutoff, p_confirmed_days: confirmedDays, p_force_unverified: false
+  });
+  if (error || !data) { $("#adm-prune-msg").textContent = "Prune failed: " + (error?.message || "unknown"); return; }
+  if (!data.ok && data.reason === "unarchived_days_exist") {
+    $("#adm-prune-msg").textContent =
+      `Blocked for safety! These days are NOT in archives/index.json yet: ${(data.unverified_days || []).join(", ")}. Run snapshot first.`;
+    return;
+  }
+  if (!data.ok) { $("#adm-prune-msg").textContent = "Prune refused: " + data.reason; return; }
+  $("#adm-prune-msg").textContent = `Pruned ${data.deleted_games} old games before ${data.effective_cutoff} (2-day overlap preserved; Map wins intact).`;
+};
+
+$("#adm-reset-btn").onclick = async () => {
+  const phrase = $("#adm-reset-phrase").value.trim();
+  if (phrase !== "RESET TIC-TAC-OHIO") {
+    $("#adm-global-msg").textContent = 'Type exact phrase: RESET TIC-TAC-OHIO';
+    return;
+  }
+  const { data, error } = await sb.rpc("admin_start_over", { p_user: ADM_CREDS.user, p_pin: ADM_CREDS.pin, p_confirm: phrase });
+  if (error || !data || !data.ok) { $("#adm-global-msg").textContent = "Reset failed."; return; }
+  $("#adm-reset-phrase").value = "";
+  $("#adm-global-msg").textContent = "All games, moves, map wins, and chat reset to Game #1.";
+  CHAT_SEQ = -1; CHAT_MSGS = []; ARCH_DAY_CACHE.clear();
+  fetchLiveState();
+};
+
+$("#adm-save-creds").onclick = async () => {
+  const nu = $("#adm-new-user").value.trim(), np = $("#adm-new-pin").value.trim();
+  if (!/^\d{4}$/.test(nu)) { $("#adm-global-msg").textContent = "Username must be exactly 4 digits."; return; }
+  if (!/^\d{24}$/.test(np)) { $("#adm-global-msg").textContent = "PIN must be exactly 24 digits."; return; }
+  const { data, error } = await sb.rpc("admin_change_creds", {
+    p_user: ADM_CREDS.user, p_pin: ADM_CREDS.pin, p_new_user: nu, p_new_pin: np
+  });
+  if (error || !data || !data.ok) { $("#adm-global-msg").textContent = "Failed to change credentials."; return; }
+  ADM_CREDS = { user: nu, pin: np };
+  $("#adm-new-user").value = "";
+  $("#adm-new-pin").value = "";
+  $("#adm-new-pin-count").textContent = "0";
+  $("#adm-default-warn").style.display = "none";
+  $("#adm-global-msg").textContent = "Credentials updated! Save them somewhere safe.";
+};
+
+/* ============================ BUILT-IN config.js EXPORTER ============================ */
+function validateSbPair(url, key) {
+  url = String(url || "").trim().replace(/\/+$/, "");
+  key = String(key || "").trim();
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)) return { err: "Project URL should look like https://xxxxxxxxxxxx.supabase.co" };
+  if (/^sb_secret_/i.test(key) || /service_role/i.test(key)) return { err: "STOP: That looks like a SECRET key! Only use your sb_publishable_... key." };
+  if (key.length < 20) return { err: "Paste your full Publishable key (starts with sb_publishable_...)." };
+  return { url, key };
+}
+
+function downloadConfigJs(url, key) {
+  const txt = [
+    "// config.js — Shared by BOTH index.html (website) and snapshot.mjs (daily archives).",
+    "// Keep this file when updating index.html in the future — you never have to re-enter your keys!",
+    "globalThis.TTT_CONFIG = {",
+    `  SUPABASE_URL: ${JSON.stringify(url)},`,
+    `  SUPABASE_KEY: ${JSON.stringify(key)}`,
+    "};",
+    ""
+  ].join("\n");
+  downloadFile("config.js", txt, "text/javascript;charset=utf-8");
+}
+
+$("#setup-connect-btn").onclick = async () => {
+  const v = validateSbPair($("#setup-url").value, $("#setup-key").value);
+  if (v.err) { $("#setup-msg").textContent = v.err; return; }
+  $("#setup-msg").textContent = "Testing connection...";
+  try {
+    const testSb = supabase.createClient(v.url, v.key);
+    const { data, error } = await testSb.rpc("get_live_state");
+    if (error || !data) {
+      $("#setup-msg").textContent = "Connected to Supabase, but schema.sql hasn't been run yet (or key invalid): " + (error?.message || "no data");
+      return;
+    }
+    localStorage.setItem(SETUP_LS_KEY, JSON.stringify({ url: v.url, key: v.key }));
+    sb = testSb;
+    SB_CREDS = { url: v.url, key: v.key, configured: false, overridden: true };
+    $("#setup-msg").textContent = "Connected! Now click Download config.js and drop it into your GitHub repo folder.";
+    $("#tabs").style.display = "flex";
+    $("#app-main").style.display = "flex";
+    await loadConfig(true);
+    setTab("play");
+  } catch (e) {
+    $("#setup-msg").textContent = "Connection error: " + e.message;
+  }
+};
+
+$("#setup-dl-cfg").onclick = () => {
+  const v = validateSbPair($("#setup-url").value, $("#setup-key").value);
+  if (v.err) { $("#setup-msg").textContent = v.err; return; }
+  downloadConfigJs(v.url, v.key);
+  $("#setup-msg").textContent = "Downloaded config.js! Drop it into your GitHub repo folder (replacing the placeholder config.js).";
+};
+
+$("#adm-dl-cfg").onclick = () => {
+  const v = validateSbPair($("#adm-sb-url").value || SB_CREDS.url, $("#adm-sb-key").value || SB_CREDS.key);
+  if (v.err) { $("#adm-global-msg").textContent = v.err; return; }
+  downloadConfigJs(v.url, v.key);
+  $("#adm-global-msg").textContent = "Downloaded config.js! Replace config.js in your GitHub repo folder.";
+};
+
+/* ============================ BOOT ============================ */
+(async function boot() {
+  applyConfig();
+  if (!window.__TTT_SB_MOCK__ && !SB_CREDS.configured) {
+    $("#setup-screen").style.display = "block";
+    if (SB_CREDS.overridden) {
+      $("#setup-url").value = SB_CREDS.url;
+      $("#setup-key").value = SB_CREDS.key;
+    } else {
+      $("#tabs").style.display = "none";
+      $("#app-main").style.display = "none";
+      return;
+    }
+  }
+  await loadConfig(false);
+  initChatShell();
+  setTab("play");
+  if (location.hash === "#admin") openAdminModal();
+})();
+</script>
+</body>
+</html>
